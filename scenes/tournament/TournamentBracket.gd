@@ -1,0 +1,248 @@
+extends Control
+
+var _engine: TournamentEngine = TournamentEngine.new()
+var _current_opponent: TeamData = null
+
+var _v: VBoxContainer
+var _ladder: HFlowContainer
+var _match_card: PanelContainer
+var _round_lbl: Label
+var _opponent_lbl: Label
+var _start_btn: Button
+var _status_card: PanelContainer
+var _status_lbl: Label
+var _results: VBoxContainer
+
+func _ready() -> void:
+	_v = UITheme.screen(self, "大会", _go_calendar)
+	_build_ui()
+
+	var tournament_id: String = GameState.active_tournament_id
+	if tournament_id.is_empty():
+		push_error("[TournamentBracket] No active_tournament_id set")
+		return
+
+	# ブラケット状態の復元または新規作成
+	if GameState.active_bracket.is_empty() or GameState.active_bracket.get("tournament_id") != tournament_id:
+		GameState.active_bracket = _engine.start_tournament(tournament_id)
+		GameState.last_match_recorded = true
+	if GameState.active_bracket.is_empty():
+		return
+
+	var title_lbl: Label = _v.get_meta("title_label")
+	title_lbl.text = "🏆 %s" % GameState.active_bracket.get("name", "大会")
+
+	# 前の試合結果がまだ記録されていない場合に処理
+	if not GameState.last_match_recorded:
+		_record_pending_result()
+
+	_rebuild_ladder()
+	_rebuild_log()
+	_refresh()
+
+func _build_ui() -> void:
+	var ladder_card := UITheme.card(10)
+	_v.add_child(ladder_card)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 6)
+	ladder_card.add_child(lv)
+	lv.add_child(UITheme.section("勝ち上がり"))
+	_ladder = HFlowContainer.new()
+	_ladder.add_theme_constant_override("h_separation", 4)
+	_ladder.add_theme_constant_override("v_separation", 4)
+	lv.add_child(_ladder)
+
+	_match_card = UITheme.card(12, UITheme.PAPER, Color("#b8860b"), 3)
+	_v.add_child(_match_card)
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 8)
+	_match_card.add_child(mv)
+	_round_lbl = UITheme.label("---", 26, UITheme.INK)
+	_round_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mv.add_child(_round_lbl)
+	var cap := UITheme.label("対戦相手", 11, UITheme.MUTED)
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mv.add_child(cap)
+	_opponent_lbl = UITheme.label("---", 20, Color("#e8453c"))
+	_opponent_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mv.add_child(_opponent_lbl)
+	_start_btn = UITheme.button("▶  試合開始！", "primary", 56, 19)
+	_start_btn.pressed.connect(_on_start_match)
+	mv.add_child(_start_btn)
+
+	_status_card = UITheme.card(12, UITheme.PAPER, Color("#b8860b"), 3)
+	_status_card.visible = false
+	_v.add_child(_status_card)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 10)
+	_status_card.add_child(sv)
+	_status_lbl = UITheme.label("", 20, UITheme.INK)
+	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	sv.add_child(_status_lbl)
+	var back := UITheme.button("カレンダーに戻る", "primary", 52, 17)
+	back.pressed.connect(_go_calendar)
+	sv.add_child(back)
+
+	_v.add_child(UITheme.section("試合結果", true))
+	_results = UITheme.scroll_list(_v)
+
+func _go_calendar() -> void:
+	SceneManager.go_to("res://scenes/calendar/CalendarView.tscn")
+
+func _record_pending_result() -> void:
+	var state := GameState.active_match
+	if state == null:
+		GameState.last_match_recorded = true
+		return
+	var won := state.winner_team_id == GameState.player_team.school_id
+	var bracket := GameState.active_bracket
+	var round_idx: int = bracket.get("current_round_index", 0)
+	var round_count: int = (bracket.get("rounds", []) as Array).size()
+	var rep := GameState.apply_tournament_rep(bracket.get("tournament_id", ""), round_idx, round_count, won)
+	_engine.record_round_result(bracket, won)
+	GameState.last_match_recorded = true
+	var results: Array = bracket["match_results"]
+	if not results.is_empty():
+		var last: Dictionary = results[results.size() - 1]
+		last["rep"] = rep
+		last["opponent"] = GameState.active_match_opponent.team_name if GameState.active_match_opponent else "対戦校"
+		var sets: Array[String] = []
+		for s in state.set_scores:
+			sets.append("%d-%d" % [s.get("home", 0), s.get("away", 0)])
+		last["sets"] = "  ".join(sets)
+	if won:
+		GameState.player_team.season_wins += 1
+	else:
+		GameState.player_team.season_losses += 1
+
+func _rebuild_ladder() -> void:
+	UITheme.clear(_ladder)
+	var bracket := GameState.active_bracket
+	var rounds: Array = bracket.get("rounds", [])
+	var cur: int = bracket.get("current_round_index", 0)
+	var eliminated: bool = bracket.get("player_eliminated", false)
+	for i in rounds.size():
+		var bg := Color("#dfe6ee")
+		var fg := UITheme.MUTED
+		var mark := ""
+		if i < cur:
+			bg = Color("#27ae60")
+			fg = Color.WHITE
+			mark = "✓ "
+		elif i == cur and not eliminated:
+			bg = UITheme.ORANGE
+			fg = Color.WHITE
+			mark = "▶ "
+		elif i == cur and eliminated:
+			bg = UITheme.INK
+			fg = Color.WHITE
+			mark = "✕ "
+		_ladder.add_child(UITheme.chip(mark + str(rounds[i]), bg, fg, 11))
+
+func _rebuild_log() -> void:
+	UITheme.clear(_results)
+	for r in GameState.active_bracket.get("match_results", []):
+		var won: bool = r.get("won", false)
+		var row := UITheme.card(8, Color.WHITE, Color("#27ae60") if won else Color("#e8453c"), 2)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		row.add_child(hb)
+		hb.add_child(UITheme.chip("勝利" if won else "敗北", Color("#27ae60") if won else Color("#e8453c"), Color.WHITE, 12))
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(info)
+		info.add_child(UITheme.label("%s  vs %s" % [r.get("round", ""), r.get("opponent", "対戦校")], 13, UITheme.INK))
+		var sets: String = r.get("sets", "")
+		if not sets.is_empty():
+			info.add_child(UITheme.label(sets, 11, UITheme.MUTED))
+		var rep: int = r.get("rep", 0)
+		if rep != 0:
+			hb.add_child(UITheme.chip("評判 %+d" % rep, Color("#27ae60") if rep > 0 else UITheme.MUTED, Color.WHITE, 11))
+		_results.add_child(row)
+	if _results.get_child_count() == 0:
+		_results.add_child(UITheme.label("まだ試合はありません", 12, Color.WHITE))
+
+func _refresh() -> void:
+	var bracket := GameState.active_bracket
+	if _engine.is_bracket_complete(bracket):
+		_show_final_result()
+		return
+	var round_idx: int = bracket.get("current_round_index", 0)
+	var rounds: Array = bracket.get("rounds", [])
+	var round_name: String = rounds[round_idx] if round_idx < rounds.size() else "決勝"
+	_round_lbl.text = round_name
+	_current_opponent = _engine.generate_tournament_opponent(bracket.get("tournament_id", ""), round_idx)
+	_opponent_lbl.text = _current_opponent.team_name
+	_start_btn.disabled = false
+
+func _on_start_match() -> void:
+	if _current_opponent == null:
+		return
+	if GameState.player_team.starting_rotation.size() < 6:
+		_opponent_lbl.text = "先発メンバーが6人そろっていません"
+		return
+	_start_btn.disabled = true
+	GameState.last_match_recorded = false
+	_engine.play_round(GameState.active_bracket, _current_opponent)
+	SceneManager.go_to("res://scenes/match/MatchSimView.tscn")
+
+func _show_final_result() -> void:
+	_match_card.visible = false
+	_status_card.visible = true
+	var bracket := GameState.active_bracket
+	var won_all: bool = not bracket.get("player_eliminated", true)
+	var qualified: bool = bracket.get("player_qualified", false)
+	var qualify_to: String = bracket.get("qualify_to", "")
+
+	if won_all:
+		_status_lbl.text = "🏆 優勝！おめでとう！"
+	elif qualified:
+		_status_lbl.text = "上位大会への出場権を獲得！"
+	else:
+		_status_lbl.text = "惜しくも敗退…\n次に向けて頑張ろう"
+
+	# 2勝以上でスカウトチケット、優勝で金のスカウトチケット
+	var wins: int = bracket.get("current_round_index", 0)
+	var team := GameState.player_team
+	var rewards: Array[String] = []
+	if wins >= 2:
+		team.scout_tickets += 1
+		rewards.append("スカウトチケット ×1")
+	if won_all:
+		team.gold_scout_tickets += 1
+		rewards.append("金のスカウトチケット ×1")
+	if not rewards.is_empty():
+		_status_lbl.text += "\n\n🎁 " + "、".join(rewards)
+	_status_lbl.text += "\n評判: %s（%dpt）" % [team.reputation_name(), team.rep_points]
+
+	if qualified and not qualify_to.is_empty():
+		GameState.qualified_tournament_id = qualify_to
+
+	GameState.active_tournament_id = ""
+	GameState.active_bracket = {}
+
+	var rounds_won: int = bracket.get("current_round_index", 0)
+	var rounds: Array = bracket.get("rounds", [])
+	var last_round := ""
+	if won_all and not rounds.is_empty():
+		last_round = rounds[rounds.size() - 1]
+	elif rounds_won > 0 and rounds_won <= rounds.size():
+		last_round = rounds[rounds_won - 1]
+	elif not rounds.is_empty():
+		last_round = rounds[0]
+
+	GameState.player_team.tournament_results.append({
+		"tournament_id": bracket.get("tournament_id", ""),
+		"name": bracket.get("name", ""),
+		"won_all": won_all,
+		"qualified": qualified,
+		"rounds_won": rounds_won,
+		"last_round": last_round,
+		"year": GameState.current_year
+	})
+
+	# 春高（nationals）は結果に関わらずゲーム終了 → EndingViewへ
+	if bracket.get("tournament_id", "") == "nationals":
+		await get_tree().create_timer(1.5).timeout
+		SceneManager.go_to("res://scenes/main/EndingView.tscn")

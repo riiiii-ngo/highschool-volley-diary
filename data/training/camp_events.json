@@ -1,0 +1,86 @@
+{
+  "_schema": "camp_events_v1",
+  "_version": 1,
+  "events": [
+    {
+      "event_id": "camp_awakening",
+      "title": "覚醒の予感",
+      "description": "{player}が突如として別人のような動きを見せた。何かが噛み合い始めている。",
+      "weight": 10,
+      "effect": "stat_boost",
+      "effect_params": { "stat": "random", "delta": 3, "target": "random_player" }
+    },
+    {
+      "event_id": "camp_rival_encounter",
+      "title": "ライバルとの邂逅",
+      "description": "合宿中、同じ宿の強豪校選手と語り合った。刺激を受けてモチベーションが上がる。",
+      "weight": 12,
+      "effect": "morale_boost",
+      "effect_params": { "delta": 8 }
+    },
+    {
+      "event_id": "camp_minor_injury",
+      "title": "軽傷",
+      "description": "{player}が練習中に足首を捻挫した。大事には至らないが、今週は無理できない。",
+      "weight": 8,
+      "effect": "minor_injury",
+      "effect_params": { "weeks": 1, "target": "random_player" }
+    },
+    {
+      "event_id": "camp_team_bond",
+      "title": "チームの絆",
+      "description": "深夜の自主練を通じてメンバーの絆が深まった。チーム全体の士気が上昇する。",
+      "weight": 15,
+      "effect": "morale_boost",
+      "effect_params": { "delta": 12 }
+    },
+    {
+      "event_id": "camp_fatigue_all",
+      "title": "練習疲労の蓄積",
+      "description": "激しい合宿が続き、全員に疲れが見える。スタミナ管理が重要だ。",
+      "weight": 10,
+      "effect": "stamina_down_all",
+      "effect_params": { "delta": 15 }
+    },
+    {
+      "event_id": "camp_coach_advice",
+      "title": "コーチの助言",
+      "description": "合宿に来ていたOBコーチから{player}に技術的なアドバイスがあった。",
+      "weight": 12,
+      "effect": "stat_boost",
+      "effect_params": { "stat": "technique", "delta": 2, "target": "random_player" }
+    },
+    {
+      "event_id": "camp_mental_growth",
+      "title": "精神的な成長",
+      "description": "追い込まれた練習の中で、{player}が精神的にひと回り大きくなった。",
+      "weight": 10,
+      "effect": "stat_boost",
+      "effect_params": { "stat": "receive", "delta": 3, "target": "random_player" }
+    },
+    {
+      "event_id": "camp_serve_master",
+      "title": "サーブの開眼",
+      "description": "{player}が独自のサーブフォームを見つけた。練習中から威力が段違いだ。",
+      "weight": 8,
+      "effect": "stat_boost",
+      "effect_params": { "stat": "serve", "delta": 4, "target": "random_player" }
+    },
+    {
+      "event_id": "camp_good_weather",
+      "title": "絶好のコンディション",
+      "description": "晴れ渡る空の下、全員のスタミナが回復した。",
+      "weight": 10,
+      "effect": "stamina_up_all",
+      "effect_params": { "delta": 20 }
+    },
+    {
+      "event_id": "camp_morale_drop",
+      "title": "スランプ",
+      "description": "思うようにプレーが噛み合わず、{player}が落ち込んでいる。声がけが必要だ。",
+      "weight": 5,
+      "effect": "morale_boost",
+      "effect_params": { "delta": -10 }
+    }
+  ]
+}

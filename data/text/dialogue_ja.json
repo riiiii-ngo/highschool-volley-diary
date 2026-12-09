@@ -1,0 +1,21 @@
+{
+  "_schema": "dialogue_ja_v1",
+  "_version": 1,
+  "dialogue": {
+    "greeting_morning": "今日も練習頑張ろう",
+    "win_comment": "よし、勝ったぞ！この調子で続けよう",
+    "loss_comment": "悔しい…でも次は必ず勝つ",
+    "injury_comment": "{player}が負傷した。無理はさせられない",
+    "growth_comment": "{player}が成長している！潜在能力を感じる",
+    "morale_high": "チームの雰囲気が最高だ",
+    "morale_low": "少し士気が落ちている。立て直さないと",
+    "tournament_start": "いよいよ本番だ。全力でいこう",
+    "nationals_qualify": "春高バレーの出場権を獲得した！",
+    "nationals_win": "やった！日本一だ！",
+    "recruitment_start": "新しい仲間を探す季節がやってきた",
+    "season_start": "新シーズンの始まりだ。今年こそ春高の頂点へ",
+    "fatigue_warning": "{player}の疲労が限界に近い。休ませた方がいい",
+    "camp_start": "夏合宿が始まった。ここで一気に力をつけよう",
+    "good_condition": "今日はコンディションがいい。いいプレーができそうだ"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Godot Editor",
+      "runtimeExecutable": "C:\\Users\\ringo\\Desktop\\Godot_v4.6.1-stable_win64.exe",
+      "runtimeArgs": ["--editor", "--path", "F:\\game\\highschool-volley-diary"],
+      "port": 6007
+    },
+    {
+      "name": "Web build",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8060", "--bind", "127.0.0.1", "--directory", "F:\\game\\highschool-volley-diary\\build\\web"],
+      "port": 8060
+    }
+  ]
+}

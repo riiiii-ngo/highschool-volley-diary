@@ -1,0 +1,12 @@
+# Godot のキャッシュ・インポート結果
+.godot/
+*.tmp
+
+# 書き出したビルド（Web版など）
+build/
+
+# 動作確認用の一時シーン
+_check/
+
+# 個人設定
+.claude/settings.local.json

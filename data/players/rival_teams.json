@@ -1,0 +1,34 @@
+{
+  "_schema": "rival_teams_v1",
+  "_version": 1,
+  "teams": {
+    "rival_001": {
+      "team_id": "rival_001",
+      "team_name": "青嵐高校",
+      "prefecture": "神奈川",
+      "strength": 55,
+      "style": "power"
+    },
+    "rival_002": {
+      "team_id": "rival_002",
+      "team_name": "光陽学院",
+      "prefecture": "東京",
+      "strength": 65,
+      "style": "quick"
+    },
+    "rival_003": {
+      "team_id": "rival_003",
+      "team_name": "翠嵐高校",
+      "prefecture": "埼玉",
+      "strength": 50,
+      "style": "balanced"
+    },
+    "rival_004": {
+      "team_id": "rival_004",
+      "team_name": "東峰学院",
+      "prefecture": "千葉",
+      "strength": 70,
+      "style": "serve_heavy"
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "_schema": "fixed_events_v1",
+  "_version": 1,
+  "events": [
+    {
+      "event_id": "evt_april_recruitment",
+      "event_type": "FIXED",
+      "title": "新入生勧誘期間",
+      "description": "新入生がバレー部に興味を持つ季節。スカウト活動を行い、有望な1年生を獲得しよう。",
+      "month": 4,
+      "week": 1,
+      "phase_tag": "recruitment",
+      "choices": [
+        {
+          "label": "積極的に勧誘する",
+          "action_id": "recruit_active",
+          "consequence_preview": "スカウトチケット+1、全員のスタミナ-10"
+        },
+        {
+          "label": "普通に活動する",
+          "action_id": "recruit_normal",
+          "consequence_preview": "士気+3"
+        }
+      ]
+    },
+    {
+      "event_id": "evt_april_training_plan",
+      "event_type": "FIXED",
+      "title": "年間練習計画策定",
+      "description": "今年度の練習方針を決める。チームの強みと弱みを分析して戦略を立てよう。",
+      "month": 4,
+      "week": 2,
+      "phase_tag": "recruitment",
+      "choices": [
+        {
+          "label": "攻撃力強化重視",
+          "action_id": "plan_offense",
+          "consequence_preview": "スパイク・サーブ・トス練習の効果+10%"
+        },
+        {
+          "label": "守備力強化重視",
+          "action_id": "plan_defense",
+          "consequence_preview": "レシーブ・ブロック練習の効果+10%"
+        },
+        {
+          "label": "バランス重視",
+          "action_id": "plan_balanced",
+          "consequence_preview": "全練習効果+5%"
+        }
+      ]
+    },
+    {
+      "event_id": "evt_interhi_entry",
+      "event_type": "FIXED",
+      "title": "インターハイ エントリー締切",
+      "description": "インターハイ予選のエントリーを行う。出場選手を最終確認しよう。",
+      "month": 5,
+      "week": 1,
+      "phase_tag": "interhi",
+      "choices": [
+        {
+          "label": "エントリーする",
+          "action_id": "enter_interhi",
+          "consequence_preview": "インターハイ県予選に出場"
+        }
+      ]
+    },
+    {
+      "event_id": "evt_interhi_tournament",
+      "event_type": "FIXED",
+      "title": "インターハイ県予選",
+      "description": "インターハイ予選が始まった。全力で戦おう！",
+      "month": 5,
+      "week": 3,
+      "phase_tag": "interhi",
+      "is_tournament": true,
+      "tournament_id": "interhi_prefectural",
+      "choices": []
+    },
+    {
+      "event_id": "evt_summer_camp_start",
+      "event_type": "FIXED",
+      "title": "夏合宿開始",
+      "description": "夏の特訓合宿が始まる。集中トレーニングでチームを鍛え直そう。",
+      "month": 7,
+      "week": 3,
+      "phase_tag": "summer_camp",
+      "choices": [
+        {
+          "label": "スパルタ合宿",
+          "action_id": "camp_hard",
+          "consequence_preview": "全員が大きく成長、スタミナ-25"
+        },
+        {
+          "label": "通常合宿",
+          "action_id": "camp_normal",
+          "consequence_preview": "全員が成長、スタミナ-12"
+        },
+        {
+          "label": "技術合宿",
+          "action_id": "camp_technical",
+          "consequence_preview": "テクニック・トス・レシーブが成長、スタミナ-6"
+        }
+      ]
+    },
+    {
+      "event_id": "evt_summer_camp_scrimmage",
+      "event_type": "FIXED",
+      "title": "合宿中の練習試合",
+      "description": "合宿中に他校との練習試合を行う機会が来た。",
+      "month": 8,
+      "week": 1,
+      "phase_tag": "summer_camp",
+      "choices": [
+        {
+          "label": "練習試合をする",
+          "action_id": "camp_scrimmage",
+          "consequence_preview": "経験値獲得、次の試合に繋がる"
+        },
+        {
+          "label": "練習を優先する",
+          "action_id": "camp_practice",
+          "consequence_preview": "AP+2、個人成長に集中"
+        }
+      ]
+    },
+    {
+      "event_id": "evt_qualifier_entry",
+      "event_type": "FIXED",
+      "title": "春高バレー 予選エントリー",
+      "description": "目標の春高バレーに向けた予選が始まる。選手の状態を整えよう。",
+      "month": 9,
+      "week": 3,
+      "phase_tag": "qualifier",
+      "choices": [
+        {
+          "label": "エントリーする",
+          "action_id": "enter_qualifier",
+          "consequence_preview": "春高バレーブロック予選に出場"
+        }
+      ]
+    },
+    {
+      "event_id": "evt_qualifier_block",
+      "event_type": "FIXED",
+      "title": "春高バレー ブロック予選",
+      "description": "春高バレーへの第一関門。まずはブロック大会を突破しよう！",
+      "month": 10,
+      "week": 1,
+      "phase_tag": "qualifier",
+      "is_tournament": true,
+      "tournament_id": "qualifier_block",
+      "choices": []
+    },
+    {
+      "event_id": "evt_qualifier_prefectural",
+      "event_type": "FIXED",
+      "title": "春高バレー 県大会",
+      "description": "県代表を賭けた戦い。ここを勝ち抜けば春高バレー本戦だ！",
+      "month": 11,
+      "week": 1,
+      "phase_tag": "qualifier",
+      "is_tournament": true,
+      "tournament_id": "qualifier_prefectural",
+      "choices": []
+    },
+    {
+      "event_id": "evt_nationals",
+      "event_type": "FIXED",
+      "title": "春高バレー 全国大会",
+      "description": "ついに春高バレー本戦。日本一を目指して戦え！",
+      "month": 1,
+      "week": 2,
+      "phase_tag": "nationals",
+      "is_tournament": true,
+      "tournament_id": "nationals",
+      "choices": []
+    },
+    {
+      "event_id": "evt_year_end_review",
+      "event_type": "FIXED",
+      "title": "今年度の振り返り",
+      "description": "1年間の活動を振り返る。来年度に向けて準備を始めよう。",
+      "month": 3,
+      "week": 2,
+      "phase_tag": "offseason",
+      "choices": [
+        {
+          "label": "来年度に向けて前向きに",
+          "action_id": "review_positive",
+          "consequence_preview": "チームの士気+10"
+        },
+        {
+          "label": "課題を直視する",
+          "action_id": "review_critical",
+          "consequence_preview": "全員が少しずつ成長"
+        }
+      ]
+    }
+  ]
+}

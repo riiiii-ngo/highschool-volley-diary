@@ -1,0 +1,25 @@
+{
+  "_schema": "practice_menu_v2",
+  "_version": 2,
+  "growth": { "1": 2, "2": 4, "3": 6 },
+  "menus": [
+    { "menu_id": "spike1",   "name": "スパイク基礎",   "category": "spike",   "params": ["spike","power","speed"],               "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "助走とスイングを反復して、スパイクの土台を作る。" },
+    { "menu_id": "spike2",   "name": "スパイク強化",   "category": "spike",   "params": ["spike","power","technique"],           "tier": 2, "min_rep": 2, "stamina_cost": 8,  "ap_cost": 2, "description_ja": "打ち分けと強打を磨く。" },
+    { "menu_id": "spike3",   "name": "スパイク実戦",   "category": "spike",   "params": ["spike","power","technique","speed"],   "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "ブロックを想定した実戦形式で決定力を上げる。" },
+    { "menu_id": "block1",   "name": "ブロック基礎",   "category": "block",   "params": ["block","speed"],                       "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "ステップと手の出し方を身につける。" },
+    { "menu_id": "block2",   "name": "ブロック強化",   "category": "block",   "params": ["block","speed","technique"],           "tier": 2, "min_rep": 2, "stamina_cost": 8,  "ap_cost": 2, "description_ja": "相手の攻撃を読んで止める。" },
+    { "menu_id": "block3",   "name": "ブロック連携",   "category": "block",   "params": ["block","speed","technique","power"],   "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "複数人で壁を作る連携ブロック。" },
+    { "menu_id": "receive1", "name": "レシーブ基礎",   "category": "receive", "params": ["receive","technique"],                 "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "対人パスでボールコントロールを鍛える。" },
+    { "menu_id": "receive2", "name": "レシーブ強化",   "category": "receive", "params": ["receive","technique","speed"],         "tier": 2, "min_rep": 2, "stamina_cost": 8,  "ap_cost": 2, "description_ja": "強打やサーブを確実に上げる。" },
+    { "menu_id": "receive3", "name": "レシーブ実戦",   "category": "receive", "params": ["receive","technique","speed","power"], "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "フェイントや強打が混ざる実戦レシーブ。" },
+    { "menu_id": "toss1",    "name": "トス基礎",       "category": "toss",    "params": ["toss","technique"],                    "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "正確なオーバーハンドパスを身につける。" },
+    { "menu_id": "toss2",    "name": "トス強化",       "category": "toss",    "params": ["toss","technique","speed"],            "tier": 2, "min_rep": 2, "stamina_cost": 8,  "ap_cost": 2, "description_ja": "速いトスと打ち手に合わせたトス。" },
+    { "menu_id": "toss3",    "name": "トス戦術",       "category": "toss",    "params": ["toss","technique","speed","power"],    "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "コンビと配球で相手を崩す。" },
+    { "menu_id": "serve1",   "name": "サーブ基礎",     "category": "serve",   "params": ["serve","power"],                       "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "フローターサーブを安定させる。" },
+    { "menu_id": "serve2",   "name": "サーブ強化",     "category": "serve",   "params": ["serve","power","technique"],           "tier": 2, "min_rep": 2, "stamina_cost": 8,  "ap_cost": 2, "description_ja": "コースを狙った攻めのサーブ。" },
+    { "menu_id": "serve3",   "name": "サーブ実戦",     "category": "serve",   "params": ["serve","power","technique","speed"],   "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "ジャンプサーブで得点を狙う。" },
+    { "menu_id": "gym1",     "name": "筋トレ",         "category": "physical","params": ["stamina"],                             "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "走り込みと筋トレでスタミナを伸ばす。" },
+    { "menu_id": "gym3",     "name": "フィジカル強化", "category": "physical","params": ["stamina","power"],                     "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "専門トレーナーのメニューで体を作る。" },
+    { "menu_id": "rest",     "name": "休息・ケア",     "category": "rest",    "params": [],                                      "tier": 1, "min_rep": 0, "stamina_cost": -30, "ap_cost": 0, "morale_effect": 5, "description_ja": "体を休めてスタミナを回復する（+30）。" }
+  ]
+}
