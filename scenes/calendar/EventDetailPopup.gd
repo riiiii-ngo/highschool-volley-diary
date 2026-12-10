@@ -38,6 +38,17 @@ func _ready() -> void:
 	close_btn.visible = false
 	close_btn.pressed.connect(_on_close)
 	v.add_child(close_btn)
+
+	# 右上の×：選ばずに閉じる（イベントは未解決のまま残り、ホームの「タップで確認」から開き直せる）
+	var x_btn := UITheme.button("×", "secondary", 36, 20)
+	x_btn.custom_minimum_size = Vector2(36, 36)
+	x_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	x_btn.offset_left = -60
+	x_btn.offset_right = -24
+	x_btn.offset_top = 50
+	x_btn.offset_bottom = 86
+	x_btn.pressed.connect(_on_close)
+	add_child(x_btn)
 	UITheme.pop_in(v.get_meta("card"))
 
 func setup(ev: CalendarEvent) -> void:
@@ -113,8 +124,9 @@ func _apply_outcome(action_id: String) -> String:
 				p.consume_stamina(10)
 			return "スカウトチケット +1（全員のスタミナ -10）"
 		"recruit_normal":
-			team.morale = mini(100, team.morale + 3)
-			return "士気 +3"
+			for p in team.get_active_players():
+				p.recover_stamina(10)
+			return "全員のスタミナ +10"
 		"plan_offense":
 			GameState.training_plan = "offense"
 			return "攻撃力強化方針を設定"
@@ -134,16 +146,17 @@ func _apply_outcome(action_id: String) -> String:
 			_camp_growth(["technique", "toss", "receive"], 4.0, 6)
 			return "テクニック・トス・レシーブが伸びた（スタミナ -6）"
 		"camp_scrimmage":
-			team.morale = mini(100, team.morale + 5)
-			return "練習試合で経験を積んだ（士気 +5）"
+			_camp_growth(PlayerData.SKILL_KEYS, 2.0, 8)
+			return "練習試合で経験を積み、全員が成長した（スタミナ -8）"
 		"camp_practice":
 			GameState.weekly_action_points += 2
 			return "AP +2"
 		"enter_interhi", "enter_qualifier":
 			return "エントリー完了"
 		"review_positive":
-			team.morale = mini(100, team.morale + 10)
-			return "チームの士気が上がった！（+10）"
+			for p in team.get_active_players():
+				p.recover_stamina(p.stamina)
+			return "気持ちを切り替え、全員のスタミナが全回復した！"
 		"review_critical":
 			_camp_growth(PlayerData.SKILL_KEYS, 1.0, 0)
 			return "課題を洗い出し、全員が少しずつ成長した"

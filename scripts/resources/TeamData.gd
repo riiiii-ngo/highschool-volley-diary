@@ -21,10 +21,10 @@ const ROTATION_POS := ["Se", "OH", "MB", "OP", "OH", "MB"]
 @export var offense_style: String = "balanced"
 @export var defense_style: String = "balanced"
 
-@export var morale: int = 70
 @export var training_budget: int = 5
 
 @export var rep_points: int = 0
+@export var coins: int = 0  # 大会の試合に勝つともらえるお金（アイテム購入用）
 @export var scout_tickets: int = 2
 @export var gold_scout_tickets: int = 0
 @export var pending_scouts: Array[PlayerData] = []  # 来年度入部予定
@@ -32,6 +32,7 @@ const ROTATION_POS := ["Se", "OH", "MB", "OP", "OH", "MB"]
 @export var season_wins: int = 0
 @export var season_losses: int = 0
 @export var tournament_results: Array = []
+@export var retired_results_index: int = 0  # 前回の引退時点の tournament_results の件数（引退ボーナスの集計開始位置）
 
 func get_player_by_id(id: String) -> PlayerData:
 	for p in roster:

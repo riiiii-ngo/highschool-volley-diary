@@ -2,6 +2,9 @@ extends Control
 
 const C_HOME := Color("#2f80ed")
 const C_AWAY := Color("#e8453c")
+# 試合スピード: [表示名, 演出の再生倍率, 自動モードの間隔(秒)]。高速は演出なし
+const SPEEDS := [["普通", 1.0, 0.6], ["はやい", 2.0, 0.3], ["高速", 0.0, 0.15]]
+const SPEED_FAST := 2
 
 var _sim: MatchSimulator = MatchSimulator.new()
 var _auto_on: bool = false
@@ -19,6 +22,9 @@ var _timeout_btn: Button
 var _sub_btn: Button
 var _auto_btn: Button
 var _next_btn: Button
+var _speed_btn: Button
+var _court: Control
+var _rally_anim: RallyAnimator
 
 func _ready() -> void:
 	if GameState.active_match == null or GameState.active_match_opponent == null:
@@ -27,13 +33,18 @@ func _ready() -> void:
 	var home := GameState.player_team
 	var away := GameState.active_match_opponent
 
+	# 自動モード：ラリー演出が終わってから次のラリーまでの間
 	_timer = Timer.new()
-	_timer.wait_time = 0.8
+	_timer.wait_time = 0.6
+	_timer.one_shot = true
 	_timer.timeout.connect(_on_next_rally)
 	add_child(_timer)
 
-	var v := UITheme.screen(self, "試合", _on_back)
+	# 試合中は前の画面に戻れない（戻るボタンなし・端末の戻る操作も無効）
+	SceneManager.lock_back = true
+	var v := UITheme.screen(self, "試合")
 	_build_scoreboard(v, home.team_name, away.team_name)
+	_build_court(v, home, away)
 
 	var log_card := UITheme.card(8)
 	log_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -65,6 +76,11 @@ func _ready() -> void:
 	_auto_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_auto_btn.pressed.connect(_on_toggle_auto)
 	actions.add_child(_auto_btn)
+	_speed_btn = UITheme.button("", "dark", 44, 13)
+	_speed_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_speed_btn.pressed.connect(_on_speed)
+	actions.add_child(_speed_btn)
+	_apply_speed()
 
 	_next_btn = UITheme.button("▶  ラリー", "primary", 56, 19)
 	_next_btn.pressed.connect(_on_next_rally)
@@ -72,6 +88,26 @@ func _ready() -> void:
 
 	_add_marker("第1セット開始")
 	_refresh()
+
+func _build_court(v: VBoxContainer, home: TeamData, away: TeamData) -> void:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UITheme.box(UITheme.NAVY, 10, Color(0, 0, 0, 0), 0, 0))
+	frame.clip_contents = true
+	frame.custom_minimum_size = Vector2(0, 230)
+	v.add_child(frame)
+	_court = load("res://scenes/match/CourtView3D.tscn").instantiate()
+	frame.add_child(_court)
+	_rally_anim = RallyAnimator.new()
+	add_child(_rally_anim)
+	_rally_anim.setup(_court, _lineup(home), _lineup(away), C_HOME, C_AWAY)
+	var state := GameState.active_match
+	_rally_anim.set_rotation(state.home_rotation_index, state.away_rotation_index, state.current_server_is_home, true)
+
+func _lineup(team: TeamData) -> Array[PlayerData]:
+	var list: Array[PlayerData] = []
+	for pid in team.starting_rotation:
+		list.append(team.get_player_by_id(pid))
+	return list
 
 func _build_scoreboard(v: VBoxContainer, home_name: String, away_name: String) -> void:
 	var board := PanelContainer.new()
@@ -125,6 +161,10 @@ func _team_side(team_name: String, col: Color) -> Array:
 	return [sv, score, serve]
 
 func _on_next_rally() -> void:
+	# 演出中に押されたら早送り
+	if _rally_anim.is_playing():
+		_rally_anim.hurry()
+		return
 	var state := GameState.active_match
 	if state.match_complete:
 		_end_match()
@@ -133,21 +173,47 @@ func _on_next_rally() -> void:
 	var rally := _sim.simulate_rally(state, GameState.player_team, GameState.active_match_opponent)
 	if rally.is_empty():
 		return
+	var fast := GameState.match_speed == SPEED_FAST
+	if not fast:
+		# 得点表示は演出のあとで更新する
+		_rally_anim.play(rally)
+		await _rally_anim.finished
 	_add_rally_log(rally)
 	if state.current_set != old_set and not state.match_complete:
 		_add_marker("第%dセット開始" % state.current_set)
 	_refresh()
 	if state.match_complete:
 		_end_match()
+		return
+	# 高速では選手は動かず、次のサーバーがサーブ位置にいるだけ
+	_rally_anim.set_rotation(state.home_rotation_index, state.away_rotation_index,
+		state.current_server_is_home, GameState.match_speed == SPEED_FAST)
+	if _auto_on:
+		_timer.start()
 
 func _on_toggle_auto() -> void:
 	_auto_on = not _auto_on
 	_auto_btn.text = "自動: ON" if _auto_on else "自動: OFF"
 	UITheme.style_button(_auto_btn, "accent" if _auto_on else "dark", 13)
 	if _auto_on:
-		_timer.start()
+		if not _rally_anim.is_playing():
+			_on_next_rally()
 	else:
 		_timer.stop()
+
+func _on_speed() -> void:
+	GameState.match_speed = (GameState.match_speed + 1) % SPEEDS.size()
+	_apply_speed()
+
+func _apply_speed() -> void:
+	var sp: Array = SPEEDS[GameState.match_speed]
+	_speed_btn.text = "▶ " + str(sp[0])
+	UITheme.style_button(_speed_btn, "dark" if GameState.match_speed == 0 else "accent", 13)
+	_timer.wait_time = sp[2]
+	if GameState.match_speed == SPEED_FAST:
+		_rally_anim.hurry()  # 再生中の演出はすぐ終わらせる
+	else:
+		_rally_anim.speed_scale = sp[1]
 
 func _on_substitution() -> void:
 	var state := GameState.active_match
@@ -167,10 +233,6 @@ func _on_timeout() -> void:
 	state.home_timeouts_used += 1
 	_refresh()
 	_add_marker("⏱ タイムアウト（残%d）" % (2 - state.home_timeouts_used))
-
-func _on_back() -> void:
-	_timer.stop()
-	SceneManager.go_back()
 
 func _end_match() -> void:
 	_timer.stop()

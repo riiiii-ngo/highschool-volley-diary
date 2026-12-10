@@ -21,6 +21,7 @@ const C_MUTED := Color("#6b7c93")
 
 var _training: TrainingSystem = TrainingSystem.new()
 var _advance_after_popup: bool = false
+var _shown_event: CalendarEvent = null  # 表示中のイベントポップアップ
 
 var _ui: Control
 var _school_lbl: Label
@@ -30,7 +31,7 @@ var _rep_chip: PanelContainer
 var _phase_chip: PanelContainer
 var _phase_lbl: Label
 var _ap_lbl: Label
-var _morale_lbl: Label
+var _coin_lbl: Label
 var _grade_row: HBoxContainer
 var _mission_lbl: Label
 var _ap_use_lbl: Label
@@ -44,8 +45,45 @@ func _ready() -> void:
 	EventBus.overlay_popped.connect(_on_overlay_popped)
 	EventBus.random_event_triggered.connect(_on_random_event)
 	_build_ui()
+	_place_court_players()
 	_refresh()
 	_show_next_pending_event()
+
+# ── コート上の部員（サーブ練習の風景） ─────────────────────────────
+
+const C_JERSEY := Color("#d63a2f")
+const C_JERSEY_LIBERO := Color("#f2c230")
+const C_BIB := Color("#2f80ed")
+const SERVERS_PER_END := 6
+
+## 部員を両エンドの後ろに交互に振り分け、それぞれサーブを打たせる
+## スタメンは赤、リベロは黄、それ以外はビブス（青）
+func _place_court_players() -> void:
+	var court := $CourtBg
+	var team := GameState.player_team
+	if team == null:
+		return
+	court.clear_players()
+	var drill := ServeDrill.new()
+	add_child(drill)
+	drill.setup(court)
+	var ends: Array = [[], []]
+	var members := team.get_active_players()
+	for i in mini(members.size(), SERVERS_PER_END * 2):
+		ends[i % 2].append(members[i])
+	for e in 2:
+		var side: float = 1.0 if e == 0 else -1.0
+		var group: Array = ends[e]
+		for j in group.size():
+			var p: PlayerData = group[j]
+			# エンドラインの幅いっぱいに等間隔で並べる
+			var x := lerpf(-3.8, 3.8, (j + 0.5) / group.size()) + randf_range(-0.2, 0.2)
+			var col := C_BIB
+			if team.libero_id == p.player_id:
+				col = C_JERSEY_LIBERO
+			elif team.starting_rotation.has(p.player_id):
+				col = C_JERSEY
+			drill.add_server(p.height_cm / 100.0, col, side, x)
 
 # ── UI構築 ─────────────────────────────────────────────────────────
 
@@ -121,7 +159,7 @@ func _build_top_panel() -> void:
 	row2.add_theme_constant_override("separation", 6)
 	rv.add_child(row2)
 	_ap_lbl = _pill(row2, Color("#fff3d6"), Color("#a86a00"), "⚡ AP 5/5")
-	_morale_lbl = _pill(row2, Color("#ffe3e6"), Color("#c0304a"), "♥ 士気 70")
+	_coin_lbl = _pill(row2, Color("#fdf1c7"), Color("#8a6a00"), "🪙 0")
 
 	var grade_frame := PanelContainer.new()
 	grade_frame.add_theme_stylebox_override("panel", _box(Color("#e6edf5"), 8, Color("#9fb3c8"), 1, 3))
@@ -248,14 +286,11 @@ func _refresh() -> void:
 	var phase_col: Color = PHASE_COLOR.get(phase, C_MUTED)
 	_phase_chip.add_theme_stylebox_override("panel", _chip_box(phase_col))
 	_ap_lbl.text = "⚡ AP %d/%d" % [GameState.weekly_action_points, team.training_budget]
-	_morale_lbl.text = "♥ 士気 %d" % team.morale
+	_coin_lbl.text = "🪙 %d" % team.coins
 	(_rep_chip.get_child(0) as Label).text = team.reputation_name()
 	_rep_chip.add_theme_stylebox_override("panel", _chip_box(team.reputation_color()))
 	_rebuild_grades(team)
 
-	if GameState.active_tournament_id.is_empty() and not GameState.qualified_tournament_id.is_empty():
-		GameState.active_tournament_id = GameState.qualified_tournament_id
-		GameState.qualified_tournament_id = ""
 	var has_tournament := not GameState.active_tournament_id.is_empty()
 	var t_name := _tournament_name(GameState.active_tournament_id)
 
@@ -393,7 +428,6 @@ func _on_start_practice() -> void:
 	var team := GameState.player_team
 	var menus: Array = []
 	var all_results: Array = []
-	var morale_before := team.morale
 	var stamina_before := _total_stamina(team)
 	for id: String in GameState.practice_slots:
 		if id.is_empty():
@@ -417,7 +451,6 @@ func _on_start_practice() -> void:
 	popup.setup({
 		"menus": menus,
 		"results": all_results,
-		"morale_delta": team.morale - morale_before,
 		"stamina_delta": stamina_delta,
 	})
 
@@ -446,12 +479,16 @@ func _on_tournament_pressed() -> void:
 # ── イベント ───────────────────────────────────────────────────────
 
 func _on_overlay_popped() -> void:
+	# 選ばずに×（または戻る）で閉じたイベントは、すぐには開き直さない
+	var dismissed := _shown_event != null and not _shown_event.resolved
+	_shown_event = null
 	if _advance_after_popup:
 		_advance_after_popup = false
 		GameState.advance_week()
 		GameState.save_game()
 	_refresh()
-	_show_next_pending_event()
+	if not dismissed:
+		_show_next_pending_event()
 
 func _show_next_pending_event() -> void:
 	if GameState.pending_events.is_empty() or SceneManager.has_overlay():
@@ -463,6 +500,7 @@ func _push_popup(ev: CalendarEvent) -> void:
 	var popup = scene.instantiate()
 	SceneManager.push_overlay_node(popup)
 	popup.setup(ev)
+	_shown_event = ev
 
 func _on_random_event(event_data: Dictionary, _player_name: String) -> void:
 	var ev := CalendarEvent.new()

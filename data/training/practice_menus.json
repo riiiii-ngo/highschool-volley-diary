@@ -20,6 +20,6 @@
     { "menu_id": "serve3",   "name": "サーブ実戦",     "category": "serve",   "params": ["serve","power","technique","speed"],   "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "ジャンプサーブで得点を狙う。" },
     { "menu_id": "gym1",     "name": "筋トレ",         "category": "physical","params": ["stamina"],                             "tier": 1, "min_rep": 0, "stamina_cost": 5,  "ap_cost": 1, "description_ja": "走り込みと筋トレでスタミナを伸ばす。" },
     { "menu_id": "gym3",     "name": "フィジカル強化", "category": "physical","params": ["stamina","power"],                     "tier": 3, "min_rep": 4, "stamina_cost": 12, "ap_cost": 3, "description_ja": "専門トレーナーのメニューで体を作る。" },
-    { "menu_id": "rest",     "name": "休息・ケア",     "category": "rest",    "params": [],                                      "tier": 1, "min_rep": 0, "stamina_cost": -30, "ap_cost": 0, "morale_effect": 5, "description_ja": "体を休めてスタミナを回復する（+30）。" }
+    { "menu_id": "rest",     "name": "休息・ケア",     "category": "rest",    "params": [],                                      "tier": 1, "min_rep": 0, "stamina_cost": -30, "ap_cost": 0, "description_ja": "体を休めてスタミナを回復する（+30）。" }
   ]
 }

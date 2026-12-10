@@ -19,7 +19,7 @@
         {
           "label": "普通に活動する",
           "action_id": "recruit_normal",
-          "consequence_preview": "士気+3"
+          "consequence_preview": "全員のスタミナ+10"
         }
       ]
     },
@@ -53,29 +53,40 @@
       "event_id": "evt_interhi_entry",
       "event_type": "FIXED",
       "title": "インターハイ エントリー締切",
-      "description": "インターハイ予選のエントリーを行う。出場選手を最終確認しよう。",
+      "description": "来週から県大会（インターハイ予選）。出場選手を最終確認しよう。",
       "month": 5,
-      "week": 1,
+      "week": 4,
       "phase_tag": "interhi",
       "choices": [
         {
           "label": "エントリーする",
           "action_id": "enter_interhi",
-          "consequence_preview": "インターハイ県予選に出場"
+          "consequence_preview": "県大会に出場"
         }
       ]
     },
     {
       "event_id": "evt_interhi_tournament",
       "event_type": "FIXED",
-      "title": "インターハイ県予選",
-      "description": "インターハイ予選が始まった。全力で戦おう！",
-      "month": 5,
-      "week": 3,
+      "title": "県大会（インターハイ予選）",
+      "description": "県大会が始まった。勝ち抜いてインターハイへ！",
+      "month": 6,
+      "week": 1,
       "phase_tag": "interhi",
       "is_tournament": true,
       "tournament_id": "interhi_prefectural",
       "choices": []
+    },
+    {
+      "event_id": "evt_interhi_nationals",
+      "event_type": "FIXED",
+      "title": "インターハイ",
+      "description": "インターハイ。県大会を勝ち抜いた学校だけが出場できる。",
+      "month": 8,
+      "week": 1,
+      "phase_tag": "summer_camp",
+      "is_tournament": true,
+      "tournament_id": "interhi_nationals"
     },
     {
       "event_id": "evt_summer_camp_start",
@@ -109,13 +120,13 @@
       "title": "合宿中の練習試合",
       "description": "合宿中に他校との練習試合を行う機会が来た。",
       "month": 8,
-      "week": 1,
+      "week": 2,
       "phase_tag": "summer_camp",
       "choices": [
         {
           "label": "練習試合をする",
           "action_id": "camp_scrimmage",
-          "consequence_preview": "経験値獲得、次の試合に繋がる"
+          "consequence_preview": "全員が少し成長、スタミナ-8"
         },
         {
           "label": "練習を優先する",
@@ -136,41 +147,29 @@
         {
           "label": "エントリーする",
           "action_id": "enter_qualifier",
-          "consequence_preview": "春高バレーブロック予選に出場"
+          "consequence_preview": "春高予選に出場"
         }
       ]
     },
     {
-      "event_id": "evt_qualifier_block",
+      "event_id": "evt_qualifier",
       "event_type": "FIXED",
-      "title": "春高バレー ブロック予選",
-      "description": "春高バレーへの第一関門。まずはブロック大会を突破しよう！",
+      "title": "春高予選",
+      "description": "春高への関門。勝ち抜けば1月の春高に出場できる！",
       "month": 10,
       "week": 1,
       "phase_tag": "qualifier",
       "is_tournament": true,
-      "tournament_id": "qualifier_block",
-      "choices": []
-    },
-    {
-      "event_id": "evt_qualifier_prefectural",
-      "event_type": "FIXED",
-      "title": "春高バレー 県大会",
-      "description": "県代表を賭けた戦い。ここを勝ち抜けば春高バレー本戦だ！",
-      "month": 11,
-      "week": 1,
-      "phase_tag": "qualifier",
-      "is_tournament": true,
-      "tournament_id": "qualifier_prefectural",
+      "tournament_id": "qualifier",
       "choices": []
     },
     {
       "event_id": "evt_nationals",
       "event_type": "FIXED",
-      "title": "春高バレー 全国大会",
-      "description": "ついに春高バレー本戦。日本一を目指して戦え！",
+      "title": "春高",
+      "description": "ついに春高。日本一を目指して戦え！",
       "month": 1,
-      "week": 2,
+      "week": 1,
       "phase_tag": "nationals",
       "is_tournament": true,
       "tournament_id": "nationals",
@@ -188,7 +187,7 @@
         {
           "label": "来年度に向けて前向きに",
           "action_id": "review_positive",
-          "consequence_preview": "チームの士気+10"
+          "consequence_preview": "全員のスタミナ全回復"
         },
         {
           "label": "課題を直視する",

@@ -22,7 +22,8 @@ func start_tournament(tournament_id: String) -> Dictionary:
 		"current_round_index": 0,
 		"player_eliminated": false,
 		"player_qualified": false,
-		"qualify_to": t_data.get("qualify_to", ""),
+		# 全国大会は JSON で null（上位大会なし）なので空文字にそろえる
+		"qualify_to": t_data.get("qualify_to", "") if t_data.get("qualify_to") != null else "",
 		"qualify_rounds": t_data.get("qualify_rounds", 0),
 		"match_results": []
 	}
@@ -88,11 +89,10 @@ func is_bracket_complete(bracket: Dictionary) -> bool:
 
 # 大会・回戦ごとの相手の能力ベース（Web版の OPPONENT_STRENGTH を回戦数に合わせて拡張）
 const OPPONENT_STRENGTH := {
-	"interhi_prefectural": [28, 33, 40, 48],
-	"qualifier_block": [32, 38, 45],
-	"qualifier_prefectural": [40, 48, 56],
-	"interhi_nationals": [45, 52, 60, 68, 76],
-	"nationals": [55, 62, 70, 78, 88],
+	"interhi_prefectural": [30, 38, 46],
+	"qualifier": [36, 45, 54],
+	"interhi_nationals": [50, 62, 74],
+	"nationals": [58, 72, 86],
 }
 
 func generate_tournament_opponent(tournament_id: String, round_index: int) -> TeamData:

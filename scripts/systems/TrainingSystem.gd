@@ -35,12 +35,6 @@ func execute_practice(menu_id: String, team: TeamData) -> Dictionary:
 			results.append({"player_id": player.player_id, "name": player.full_name, "changes": changes})
 			affected_ids.append(player.player_id)
 
-	var morale_delta: int = menu.get("morale_effect", 0)
-	if morale_delta != 0:
-		var old_m := team.morale
-		team.morale = clampi(team.morale + morale_delta, 0, 100)
-		EventBus.morale_changed.emit(old_m, team.morale)
-
 	EventBus.practice_executed.emit(menu_id, affected_ids)
 	return {"success": true, "menu_id": menu_id, "results": results}
 

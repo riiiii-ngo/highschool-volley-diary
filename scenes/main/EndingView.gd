@@ -4,8 +4,7 @@ extends Control
 const TOURNAMENT_ORDER := [
 	"interhi_prefectural",
 	"interhi_nationals",
-	"qualifier_block",
-	"qualifier_prefectural",
+	"qualifier",
 	"nationals"
 ]
 

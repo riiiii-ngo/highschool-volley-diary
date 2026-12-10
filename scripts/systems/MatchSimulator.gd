@@ -1,6 +1,8 @@
 class_name MatchSimulator
 extends RefCounted
 
+const MOOD_MAKER_BONUS := 1.03
+
 const HOME_FLAVOR := [
 	["{p} のスパイクが決まった！", "spike"],
 	["{p} がサービスエース！", "serve"],
@@ -24,14 +26,15 @@ func simulate_rally(state: MatchState, home: TeamData, away: TeamData) -> Dictio
 	var home_wins: bool = randf() < p_home
 	var server_home := state.current_server_is_home
 
-	var flavor_text := _pick_flavor(home_wins, home)
+	var flavor := _pick_flavor(home_wins, home)
 	var rally := {
 		"set": state.current_set,
 		"home_before": state.home_score,
 		"away_before": state.away_score,
 		"winner": "home" if home_wins else "away",
 		"server": "home" if server_home else "away",
-		"flavor": flavor_text,
+		"flavor": flavor[0],
+		"kind": flavor[1],  # 決まり手（演出用）: spike / serve / block / receive / feint
 	}
 
 	if home_wins:
@@ -60,19 +63,10 @@ func _calc_win_prob(state: MatchState, home: TeamData, away: TeamData) -> float:
 	var total := hp + ap
 	var base_p := hp / total if total > 0.0 else 0.5
 	var serve_bonus := 0.03 if state.current_server_is_home else -0.03
-	var morale_mod := (_match_morale(home) - _match_morale(away)) / 500.0
-	return clampf(base_p + serve_bonus + morale_mod, 0.15, 0.85)
+	return clampf(base_p + serve_bonus, 0.15, 0.85)
 
-# ムードメーカーがスタメンにいると士気+10扱い
-func _match_morale(team: TeamData) -> float:
-	var m := float(team.morale)
-	for pid in team.starting_rotation:
-		var p := team.get_player_by_id(pid)
-		if p and p.personality == "mood_maker":
-			return m + 10.0
-	return m
-
-func _pick_flavor(home_wins: bool, home: TeamData) -> String:
+## [表示テキスト, 決まり手] を返す
+func _pick_flavor(home_wins: bool, home: TeamData) -> Array:
 	if home_wins:
 		var entry: Array = HOME_FLAVOR[randi() % HOME_FLAVOR.size()]
 		var tmpl: String = entry[0]
@@ -83,9 +77,10 @@ func _pick_flavor(home_wins: bool, home: TeamData) -> String:
 			var p := home.get_player_by_id(pid)
 			if p:
 				player_name = p.nickname
-		return tmpl.format({"p": player_name})
+		return [tmpl.format({"p": player_name}), entry[1]]
 	else:
-		return AWAY_FLAVOR[randi() % AWAY_FLAVOR.size()][0]
+		var entry: Array = AWAY_FLAVOR[randi() % AWAY_FLAVOR.size()]
+		return [entry[0], entry[1]]
 
 # スタメン＋リベロの「試合での強さ」（ポジション別・スタミナ込み）の平均
 func _avg_overall(team: TeamData) -> float:
@@ -102,9 +97,13 @@ func _avg_overall(team: TeamData) -> float:
 	if players.is_empty():
 		return 30.0
 	var total := 0.0
+	var mood_maker := false
 	for p in players:
 		total += p.combat_score()
-	return total / players.size()
+		if p.personality == "mood_maker":
+			mood_maker = true
+	# ムードメーカーがいるとチーム全員の強さ+3%
+	return total / players.size() * (MOOD_MAKER_BONUS if mood_maker else 1.0)
 
 func _check_set_end(state: MatchState) -> void:
 	var target := 15 if state.current_set == state.best_of_sets else 25

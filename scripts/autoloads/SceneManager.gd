@@ -5,6 +5,9 @@ var _scene_container: Node = null
 var _overlay_layer: CanvasLayer = null
 var _current_scene: Node = null
 var _overlays: Array[Node] = []
+## true の間は「戻る」で画面を離れられない（試合中など）。画面が切り替わると解除される。
+## ロック中の画面は戻り先の履歴にも積まない
+var lock_back := false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -28,10 +31,11 @@ func _change_scene(scene_path: String, push_history: bool, _transition: String =
 		push_error("[SceneManager] Call init() before go_to()")
 		return
 	if _current_scene != null:
-		if push_history and not _current_scene.scene_file_path.is_empty():
+		if push_history and not lock_back and not _current_scene.scene_file_path.is_empty():
 			_scene_stack.append(_current_scene.scene_file_path)
 		_current_scene.queue_free()
 		_current_scene = null
+	lock_back = false
 	if scene_path in HUB_SCENES:
 		_scene_stack.clear()
 	var packed = load(scene_path)
@@ -47,7 +51,7 @@ func go_back() -> void:
 	if not _overlays.is_empty():
 		pop_overlay()
 		return
-	if _scene_stack.is_empty():
+	if lock_back or _scene_stack.is_empty():
 		return
 	_change_scene(_scene_stack.pop_back(), false)
 

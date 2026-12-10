@@ -26,6 +26,7 @@ var editing_practice_slot: int = 0
 # 今週選べる練習メニュー（解放済みから抽選）と、伸びが1.5倍になるおすすめ
 var weekly_menu_ids: Array[String] = []
 var bonus_menu_id: String = ""
+var match_speed: int = 0  # 試合スピード 0: 普通 / 1: はやい / 2: 高速（次の試合にも引き継ぐ）
 const WEEKLY_MENU_COUNT := 4
 const BONUS_MULTIPLIER := 1.5
 
@@ -42,10 +43,13 @@ const BASE_STAT := 22
 
 # 大会で1勝したときの評判ポイント（準決勝は×2、決勝は×4）
 const REP_PER_WIN := {
-	"interhi_prefectural": 5, "qualifier_block": 5, "qualifier_prefectural": 10,
-	"interhi_nationals": 15, "nationals": 20,
+	"interhi_prefectural": 5, "qualifier": 10, "interhi_nationals": 15, "nationals": 20,
 }
 const REP_LOSS := 5
+# 大会の試合に勝ったときのコイン（準決勝×2・決勝×4）。練習試合ではもらえない
+const COIN_PER_WIN := {
+	"interhi_prefectural": 100, "qualifier": 200, "interhi_nationals": 300, "nationals": 400,
+}
 
 # スカウトで出るランク★1〜5の重み（評判ごと、合計100）とランク別の能力ベース
 const SCOUT_RANK_WEIGHTS := [
@@ -95,14 +99,24 @@ func advance_week() -> void:
 		current_month += 1
 		if current_month > 12:
 			current_month = 1
-			current_year += 1
-			_advance_year()
+		# 4月で年度が変わる（「○年目」は年度。春高は1月だがその年度の大会）
+		if current_month == 4:
+			if current_year >= 3:
+				_end_three_years()
+			else:
+				current_year += 1
+				_start_school_year()
 	_update_phase()
 	weekly_action_points = player_team.training_budget
 	_growth_system.tick_week(player_team)
 	generate_weekly_menus()
-	_check_weekly_events()
+	# 3年間が終わった週は、新年度のイベントや大会を出さない
+	if not pending_events.any(func(e: CalendarEvent): return e.event_id == "season_end"):
+		_check_weekly_events()
 	EventBus.week_advanced.emit(get_current_date())
+
+# 予選を勝ち抜いて出場権を得たときだけ出られる大会
+const QUALIFY_ONLY_TOURNAMENTS := ["interhi_nationals", "nationals"]
 
 func _check_weekly_events() -> void:
 	var events := DataLoader.get_fixed_events()
@@ -110,7 +124,13 @@ func _check_weekly_events() -> void:
 		if ev_data.get("month") == current_month and ev_data.get("week") == current_week:
 			var is_tournament: bool = ev_data.get("is_tournament", false)
 			if is_tournament:
-				active_tournament_id = ev_data.get("tournament_id", "")
+				var tid: String = ev_data.get("tournament_id", "")
+				if tid in QUALIFY_ONLY_TOURNAMENTS:
+					# 出場権がなければこの大会はスキップ
+					if qualified_tournament_id != tid:
+						continue
+					qualified_tournament_id = ""
+				active_tournament_id = tid
 			else:
 				var ev := CalendarEvent.new()
 				ev.event_id = ev_data.get("event_id", "")
@@ -122,31 +142,72 @@ func _check_weekly_events() -> void:
 				pending_events.append(ev)
 				EventBus.event_triggered.emit(ev)
 
-func _advance_year() -> void:
-	var graduated: Array[String] = []
+## 春高への道が終わったとき（予選敗退・本戦敗退・優勝）に3年生が引退する。
+## その年の大会戦績に応じて引退ボーナスのコインを受け取る
+func retire_third_years() -> void:
+	var retired: Array[String] = []
 	var remaining: Array[PlayerData] = []
 	for p in player_team.roster:
 		if p.year >= 3:
-			graduated.append(p.full_name)
+			retired.append(p.full_name)
 		else:
-			p.year += 1
-			p.current_stamina = p.stamina
 			remaining.append(p)
+	if retired.is_empty():
+		return
+	var bonus := retirement_bonus()
+	var total: int = bonus.total
+	player_team.coins += total
+	player_team.retired_results_index = player_team.tournament_results.size()
+	player_team.roster = remaining
+	player_team.auto_set_starters()
 
-	# スカウトした選手が入部し、4人に満たない分は一般入部で補う
+	var bonus_text := ""
+	if total > 0:
+		bonus_text = "\n\n🪙 引退ボーナス +%d\n%s" % [total, "\n".join(bonus.lines)]
+	else:
+		bonus_text = "\n\n🪙 引退ボーナスなし（今年は大会で勝てなかった）"
+	var ev := CalendarEvent.new()
+	ev.event_id = "retire_%d_%d" % [current_year, current_month]
+	ev.title = "3年生の引退"
+	ev.description = "%s が引退しました。\nこれからは1・2年生の新チームだ。%s" % ["、".join(retired), bonus_text]
+	ev.month = current_month
+	ev.phase_tag = current_phase
+	ev.choices = [{"label": "はい", "action_id": "acknowledge", "consequence_preview": ""}]
+	pending_events.append(ev)
+
+## 3年間（3シーズン）が終わったら監督生活終了
+func _end_three_years() -> void:
+	retire_third_years()
+	var ev2 := CalendarEvent.new()
+	ev2.event_id = "season_end"
+	ev2.title = "監督生活3年間終了"
+	ev2.description = "3年間の監督生活が終わりました。結果を振り返りましょう。"
+	ev2.month = current_month
+	ev2.phase_tag = "offseason"
+	ev2.choices = [{"label": "振り返る", "action_id": "go_ending", "consequence_preview": ""}]
+	pending_events.append(ev2)
+
+## 4月の新年度。進級して新入部員が入る
+func _start_school_year() -> void:
+	# 念のため：春高の結果を経ずに年度が変わった場合はここで引退させる
+	retire_third_years()
+
 	var freshmen: Array[String] = []
+	for p in player_team.roster:
+		p.year += 1
+		p.current_stamina = p.stamina
+	# スカウトした選手が入部し、4人に満たない分は一般入部で補う
 	for p in player_team.pending_scouts:
 		p.year = 1
-		remaining.append(p)
+		player_team.roster.append(p)
 		freshmen.append(p.full_name)
 	var walk_ins := maxi(0, 4 - player_team.pending_scouts.size())
 	var positions: Array = ["OH", "MB", "OP", "Se", "Li"]
 	for i in walk_ins:
 		var p := PlayerData.generate(1, positions[randi() % positions.size()], BASE_STAT)
-		remaining.append(p)
+		player_team.roster.append(p)
 		freshmen.append(p.full_name)
 	player_team.pending_scouts.clear()
-	player_team.roster = remaining
 	player_team.auto_set_starters()
 
 	player_team.scout_tickets += 2
@@ -154,26 +215,14 @@ func _advance_year() -> void:
 	player_team.season_losses = 0
 	qualified_tournament_id = ""
 
-	if not graduated.is_empty():
-		var ev := CalendarEvent.new()
-		ev.event_id = "graduation_%d" % current_year
-		ev.title = "卒業と入部"
-		ev.description = "%s が卒業しました。\n\n新入部員: %s\n\nスカウトチケットを2枚受け取りました。" % ["、".join(graduated), "、".join(freshmen)]
-		ev.month = current_month
-		ev.phase_tag = "offseason"
-		ev.choices = [{"label": "はい", "action_id": "acknowledge", "consequence_preview": ""}]
-		pending_events.append(ev)
-
-	# 春高に出場権がある場合はseason_endを出さない（nationals後にEndingViewへ遷移）
-	if current_year > 3 and active_tournament_id.is_empty():
-		var ev2 := CalendarEvent.new()
-		ev2.event_id = "season_end_%d" % current_year
-		ev2.title = "監督生活3年間終了"
-		ev2.description = "3年間の監督生活が終わりました。結果を振り返りましょう。"
-		ev2.month = current_month
-		ev2.phase_tag = "offseason"
-		ev2.choices = [{"label": "振り返る", "action_id": "go_ending", "consequence_preview": ""}]
-		pending_events.append(ev2)
+	var ev := CalendarEvent.new()
+	ev.event_id = "new_school_year_%d" % current_year
+	ev.title = "新年度・新入部員"
+	ev.description = "新年度が始まり、全員が1学年上がりました。\n\n新入部員: %s\n\nスカウトチケットを2枚受け取りました。" % "、".join(freshmen)
+	ev.month = current_month
+	ev.phase_tag = "recruitment"
+	ev.choices = [{"label": "はい", "action_id": "acknowledge", "consequence_preview": ""}]
+	pending_events.append(ev)
 
 func _update_phase() -> void:
 	if current_month == 4:
@@ -336,6 +385,49 @@ func apply_tournament_rep(tournament_id: String, round_index: int, round_count: 
 	player_team.add_rep(delta)
 	return delta
 
+# 3年生の引退ボーナス（その年の大会戦績から計算。練習試合は含めない）
+const RETIRE_COIN_PER_WIN := 50        # 大会での1勝ごと
+const RETIRE_COIN_QUALIFIED := 200     # 上位大会への出場権を獲得
+const RETIRE_COIN_CHAMPION := {        # 優勝
+	"interhi_prefectural": 500, "qualifier": 800, "interhi_nationals": 1500, "nationals": 2000,
+}
+
+## 前回の引退以降（＝今の3年生の最後のシーズン）の大会戦績から引退ボーナスを計算する。
+## {"total": int, "lines": Array[String]}
+func retirement_bonus() -> Dictionary:
+	var total := 0
+	var lines: Array[String] = []
+	var results := player_team.tournament_results
+	for i in range(mini(player_team.retired_results_index, results.size()), results.size()):
+		var r: Dictionary = results[i]
+		if r.get("type", "") == "scrimmage":
+			continue
+		var t_name: String = r.get("name", "大会")
+		var wins: int = r.get("rounds_won", 0)
+		var coins := wins * RETIRE_COIN_PER_WIN
+		var notes: Array[String] = ["%d勝" % wins]
+		if r.get("won_all", false):
+			coins += RETIRE_COIN_CHAMPION.get(r.get("tournament_id", ""), 500)
+			notes.append("優勝")
+		elif r.get("qualified", false):
+			coins += RETIRE_COIN_QUALIFIED
+			notes.append("上位大会へ")
+		if coins > 0:
+			lines.append("・%s（%s）+%d" % [t_name, "・".join(notes), coins])
+			total += coins
+	return {"total": total, "lines": lines}
+
+# 大会の1試合に勝ったときのコイン（負けたら0）
+func tournament_coin_reward(tournament_id: String, round_index: int, round_count: int, won: bool) -> int:
+	if not won:
+		return 0
+	var coins: int = COIN_PER_WIN.get(tournament_id, 100)
+	if round_index == round_count - 1:
+		coins *= 4
+	elif round_index == round_count - 2:
+		coins *= 2
+	return coins
+
 # ── スカウト ───────────────────────────────────────────────────────
 
 # チケットを1枚使って中学生を1人スカウトし、来年度入部予定に加える。失敗時は null
@@ -398,7 +490,6 @@ func make_opponent(team_name: String, stat_base: int) -> TeamData:
 	var team := TeamData.new()
 	team.team_name = team_name
 	team.school_id = _generate_id()
-	team.morale = randi_range(55, 80)
 	for pos: String in ["Se", "OH", "OH", "MB", "MB", "OP", "Li"]:
 		team.roster.append(PlayerData.generate(randi_range(1, 3), pos, stat_base))
 	team.auto_set_starters()

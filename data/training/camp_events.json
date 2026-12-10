@@ -13,10 +13,10 @@
     {
       "event_id": "camp_rival_encounter",
       "title": "ライバルとの邂逅",
-      "description": "合宿中、同じ宿の強豪校選手と語り合った。刺激を受けてモチベーションが上がる。",
+      "description": "合宿中、同じ宿の強豪校選手と語り合った。刺激を受けて全員の疲れが吹き飛んだ。",
       "weight": 12,
-      "effect": "morale_boost",
-      "effect_params": { "delta": 8 }
+      "effect": "stamina_up_all",
+      "effect_params": { "delta": 10 }
     },
     {
       "event_id": "camp_minor_injury",
@@ -29,10 +29,10 @@
     {
       "event_id": "camp_team_bond",
       "title": "チームの絆",
-      "description": "深夜の自主練を通じてメンバーの絆が深まった。チーム全体の士気が上昇する。",
+      "description": "深夜の自主練を通じてメンバーの絆が深まった。全員の能力が少しずつ伸びた。",
       "weight": 15,
-      "effect": "morale_boost",
-      "effect_params": { "delta": 12 }
+      "effect": "stat_boost_all",
+      "effect_params": { "stat": "random", "delta": 1 }
     },
     {
       "event_id": "camp_fatigue_all",
@@ -75,12 +75,12 @@
       "effect_params": { "delta": 20 }
     },
     {
-      "event_id": "camp_morale_drop",
+      "event_id": "camp_slump",
       "title": "スランプ",
-      "description": "思うようにプレーが噛み合わず、{player}が落ち込んでいる。声がけが必要だ。",
+      "description": "思うようにプレーが噛み合わず、{player}が調子を落としている。声がけが必要だ。",
       "weight": 5,
-      "effect": "morale_boost",
-      "effect_params": { "delta": -10 }
+      "effect": "stat_boost",
+      "effect_params": { "stat": "random", "delta": -2, "target": "random_player" }
     }
   ]
 }

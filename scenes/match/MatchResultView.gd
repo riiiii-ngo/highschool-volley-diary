@@ -6,9 +6,6 @@ func _ready() -> void:
 	var won := state.winner_team_id == team.school_id
 	var is_tournament := not state.tournament_id.is_empty()
 
-	var morale_delta := 10 if won else -8
-	team.morale = clampi(team.morale + morale_delta, 0, 100)
-	EventBus.morale_changed.emit(team.morale - morale_delta, team.morale)
 	# スクリメージのみここで勝敗を記録（大会はTournamentBracket._record_pending_result()が担当）
 	if not is_tournament:
 		if won:
@@ -95,8 +92,11 @@ func _ready() -> void:
 	cond_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cond_row.add_theme_constant_override("separation", 6)
 	v.add_child(cond_row)
-	var morale_col := Color("#d6336c") if morale_delta > 0 else UITheme.MUTED
-	cond_row.add_child(UITheme.chip("♥ 士気 %+d → %d" % [morale_delta, team.morale], morale_col, Color.WHITE, 12))
+	# 大会で勝ったらコイン（付与は TournamentBracket._record_pending_result() で行う）
+	if is_tournament and won:
+		var b := GameState.active_bracket
+		var coins := GameState.tournament_coin_reward(b.get("tournament_id", ""), b.get("current_round_index", 0), (b.get("rounds", []) as Array).size(), true)
+		cond_row.add_child(UITheme.chip("🪙 +%d" % coins, Color("#c9a227"), Color.WHITE, 12))
 	cond_row.add_child(UITheme.chip("💦 出場選手のスタミナ -%d前後" % (12 + sets_played * 5), Color("#e8453c"), Color.WHITE, 12))
 
 	var spacer := Control.new()

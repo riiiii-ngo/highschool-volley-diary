@@ -37,7 +37,7 @@ const PERSONALITIES := {
 	"hasty": ["せっかち", "練習でスタミナを1.5倍使う", Color("#e8453c"), 11, ["speed", "spike", "serve"], ["technique", "toss", "receive"], 0],
 	"easygoing": ["のんびり", "毎週のスタミナ回復が2倍", Color("#27ae60"), 11, ["stamina", "receive", "toss"], ["speed", "power"], 0],
 	"clutch": ["勝負強い", "試合での強さ+8%", Color("#f2994a"), 9, ["serve", "spike"], ["toss", "stamina"], 0],
-	"mood_maker": ["ムードメーカー", "スタメンにいるとチームの士気+10扱い", Color("#d6336c"), 8, ["toss", "stamina"], ["technique"], 0],
+	"mood_maker": ["ムードメーカー", "スタメンにいるとチーム全員の試合での強さ+3%", Color("#d6336c"), 8, ["toss", "stamina"], ["technique"], 0],
 	"moody": ["気分屋", "試合での強さが週ごとに-15%〜+15%でぶれる", Color("#9b51e0"), 7, ["power", "spike", "block"], ["technique", "receive", "serve"], 0],
 	"slacker": ["さぼり魔", "初期能力が高い（全能力+12）", Color("#8a6d3b"), 7, [], ["all"], 12],
 	"genius": ["天才", "", Color("#c9a227"), 0, ["all"], [], 0],

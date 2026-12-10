@@ -100,12 +100,15 @@ func _record_pending_result() -> void:
 	var round_idx: int = bracket.get("current_round_index", 0)
 	var round_count: int = (bracket.get("rounds", []) as Array).size()
 	var rep := GameState.apply_tournament_rep(bracket.get("tournament_id", ""), round_idx, round_count, won)
+	var coins := GameState.tournament_coin_reward(bracket.get("tournament_id", ""), round_idx, round_count, won)
+	GameState.player_team.coins += coins
 	_engine.record_round_result(bracket, won)
 	GameState.last_match_recorded = true
 	var results: Array = bracket["match_results"]
 	if not results.is_empty():
 		var last: Dictionary = results[results.size() - 1]
 		last["rep"] = rep
+		last["coins"] = coins
 		last["opponent"] = GameState.active_match_opponent.team_name if GameState.active_match_opponent else "対戦校"
 		var sets: Array[String] = []
 		for s in state.set_scores:
@@ -159,6 +162,9 @@ func _rebuild_log() -> void:
 		var rep: int = r.get("rep", 0)
 		if rep != 0:
 			hb.add_child(UITheme.chip("評判 %+d" % rep, Color("#27ae60") if rep > 0 else UITheme.MUTED, Color.WHITE, 11))
+		var coins: int = r.get("coins", 0)
+		if coins > 0:
+			hb.add_child(UITheme.chip("🪙 +%d" % coins, Color("#c9a227"), Color.WHITE, 11))
 		_results.add_child(row)
 	if _results.get_child_count() == 0:
 		_results.add_child(UITheme.label("まだ試合はありません", 12, Color.WHITE))
@@ -193,7 +199,7 @@ func _show_final_result() -> void:
 	var bracket := GameState.active_bracket
 	var won_all: bool = not bracket.get("player_eliminated", true)
 	var qualified: bool = bracket.get("player_qualified", false)
-	var qualify_to: String = bracket.get("qualify_to", "")
+	var qualify_to: String = str(bracket.get("qualify_to", "")) if bracket.get("qualify_to") != null else ""
 
 	if won_all:
 		_status_lbl.text = "🏆 優勝！おめでとう！"
@@ -242,7 +248,14 @@ func _show_final_result() -> void:
 		"year": GameState.current_year
 	})
 
-	# 春高（nationals）は結果に関わらずゲーム終了 → EndingViewへ
-	if bracket.get("tournament_id", "") == "nationals":
-		await get_tree().create_timer(1.5).timeout
-		SceneManager.go_to("res://scenes/main/EndingView.tscn")
+	# 春高への道が終わったら3年生が引退する
+	# （春高予選で出場権を取れずに敗退 / 春高で敗退 / 春高優勝）
+	var tid: String = bracket.get("tournament_id", "")
+	var has_third_years := team.roster.any(func(p: PlayerData): return p.year >= 3)
+	if has_third_years and (tid == "nationals" or (tid == "qualifier" and not qualified)):
+		var coins_before := team.coins
+		GameState.retire_third_years()
+		_status_lbl.text += "\n\n3年生が引退しました（引退ボーナス 🪙 +%d）" % (team.coins - coins_before)
+	# 所持コインは引退ボーナスを足したあとで表示する
+	_status_lbl.text += "\n🪙 所持コイン: %d" % team.coins
+

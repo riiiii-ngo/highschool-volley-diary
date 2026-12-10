@@ -9,6 +9,5 @@ signal player_injured(player_id: String, weeks: int)
 signal recruitment_offer_accepted(player_data: PlayerData)
 signal scene_transition_requested(scene_path: String, transition: String)
 signal practice_executed(menu_id: String, affected_player_ids: Array)
-signal morale_changed(old_val: int, new_val: int)
 signal overlay_popped
 signal random_event_triggered(event_data: Dictionary, player_name: String)

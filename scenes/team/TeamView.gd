@@ -14,8 +14,6 @@ func _ready() -> void:
 	var chips := HBoxContainer.new()
 	chips.add_theme_constant_override("separation", 6)
 	sv.add_child(chips)
-	var morale_icon := "😊" if team.morale >= 70 else ("😐" if team.morale >= 40 else "😞")
-	chips.add_child(UITheme.chip("%s 士気 %d" % [morale_icon, team.morale], Color("#d6336c"), Color.WHITE, 12))
 	chips.add_child(UITheme.chip("部員 %d人" % team.roster.size(), UITheme.INK, Color.WHITE, 12))
 	var starters := team.starting_rotation.size()
 	var st_col := Color("#27ae60") if starters >= 6 else Color("#e8453c")

@@ -56,11 +56,16 @@ func _apply_camp_event(ev: Dictionary, team: TeamData, target: PlayerData) -> vo
 			var old_val: int = target.get(stat)
 			target.set(stat, old_val + delta)
 			EventBus.player_stat_changed.emit(target.player_id, stat, old_val, old_val + delta)
-		"morale_boost":
-			var delta: int = params.get("delta", 5)
-			var old_m := team.morale
-			team.morale = clampi(team.morale + delta, 0, 100)
-			EventBus.morale_changed.emit(old_m, team.morale)
+		"stat_boost_all":
+			# 全員の能力を1つずつ（stat が random なら選手ごとにランダム）
+			var delta: int = params.get("delta", 1)
+			for p in team.get_active_players():
+				var st: String = params.get("stat", "random")
+				if st == "random" or not st in PlayerData.PARAM_KEYS:
+					st = PlayerData.SKILL_KEYS[randi() % PlayerData.SKILL_KEYS.size()]
+				var old_v: int = p.get(st)
+				p.set(st, old_v + delta)
+				EventBus.player_stat_changed.emit(p.player_id, st, old_v, old_v + delta)
 		"minor_injury":
 			var weeks: int = params.get("weeks", 1)
 			target.is_injured = true

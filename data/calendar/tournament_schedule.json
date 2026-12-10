@@ -4,61 +4,65 @@
   "tournaments": [
     {
       "tournament_id": "interhi_prefectural",
-      "name": "インターハイ予選（県大会）",
-      "short_name": "インターハイ県予選",
+      "name": "県大会（インターハイ予選）",
+      "short_name": "県大会",
       "phase_tag": "interhi",
-      "month": 5,
-      "week": 3,
+      "month": 6,
+      "week": 1,
       "best_of_sets": 3,
-      "rounds": ["1回戦", "2回戦", "準決勝", "決勝"],
+      "rounds": [
+        "1回戦",
+        "準決勝",
+        "決勝"
+      ],
       "qualify_to": "interhi_nationals",
       "qualify_rounds": 1
     },
     {
       "tournament_id": "interhi_nationals",
-      "name": "インターハイ全国大会",
-      "short_name": "インターハイ全国",
-      "phase_tag": "interhi",
-      "month": 7,
-      "week": 2,
+      "name": "インターハイ",
+      "short_name": "インターハイ",
+      "phase_tag": "summer_camp",
+      "month": 8,
+      "week": 1,
       "best_of_sets": 5,
-      "rounds": ["1回戦", "2回戦", "ベスト8", "準決勝", "決勝"],
+      "rounds": [
+        "1回戦",
+        "準決勝",
+        "決勝"
+      ],
       "qualify_to": null,
       "qualify_rounds": 0
     },
     {
-      "tournament_id": "qualifier_block",
-      "name": "春高バレー県予選（ブロック大会）",
-      "short_name": "春高ブロック予選",
+      "tournament_id": "qualifier",
+      "name": "春高予選",
+      "short_name": "春高予選",
       "phase_tag": "qualifier",
       "month": 10,
       "week": 1,
       "best_of_sets": 3,
-      "rounds": ["1回戦", "2回戦", "決勝"],
-      "qualify_to": "qualifier_prefectural",
-      "qualify_rounds": 1
-    },
-    {
-      "tournament_id": "qualifier_prefectural",
-      "name": "春高バレー県大会",
-      "short_name": "春高県大会",
-      "phase_tag": "qualifier",
-      "month": 11,
-      "week": 1,
-      "best_of_sets": 3,
-      "rounds": ["1回戦", "準決勝", "決勝"],
+      "rounds": [
+        "1回戦",
+        "準決勝",
+        "決勝"
+      ],
       "qualify_to": "nationals",
       "qualify_rounds": 1
     },
     {
       "tournament_id": "nationals",
-      "name": "春高バレー全国大会",
-      "short_name": "春高バレー",
+      "name": "春高",
+      "short_name": "春高",
       "phase_tag": "nationals",
       "month": 1,
-      "week": 2,
+      "week": 1,
       "best_of_sets": 5,
-      "rounds": ["1回戦", "2回戦", "ベスト8", "準決勝", "決勝"],
+      "rounds": [
+        "1回戦",
+        "準決勝",
+        "決勝"
+      ],
       "qualify_to": null,
       "qualify_rounds": 0
     }
