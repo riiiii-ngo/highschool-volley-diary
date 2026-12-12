@@ -230,7 +230,7 @@ func _build_nav_bar() -> void:
 	_ui.add_child(bar)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 5)
+	hb.add_theme_constant_override("separation", 4)
 	bar.add_child(hb)
 
 	var practice := _nav_button(hb, "🏐", "練習", true)
@@ -241,6 +241,8 @@ func _build_nav_bar() -> void:
 	_nav_match.pressed.connect(_on_scrimmage_pressed)
 	_nav_scout = _nav_button(hb, "🔍", "スカウト", false)
 	_nav_scout.pressed.connect(_on_scout_pressed)
+	var shop := _nav_button(hb, "🛒", "ショップ", false)
+	shop.pressed.connect(func(): SceneManager.go_to("res://scenes/shop/ShopView.tscn"))
 
 func _nav_button(parent: Container, icon: String, text: String, active: bool) -> Button:
 	var btn := Button.new()
@@ -411,7 +413,8 @@ func _make_slot_card(slot: int, menu: Dictionary) -> Button:
 	v.add_child(name_lbl)
 	var cost: int = menu.get("ap_cost", 0)
 	var st: int = menu.get("stamina_cost", 0)
-	var cost_lbl := _label("AP%d  スタミナ%+d" % [cost, -st], 10, C_MUTED)
+	var n_members := GameState.practice_group_members(slot).size()
+	var cost_lbl := _label("👥%d人  AP%d  スタミナ%+d" % [n_members, cost, -st], 10, C_MUTED if n_members > 0 else Color("#c0304a"))
 	cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cost_lbl)
 	return btn
@@ -429,11 +432,15 @@ func _on_start_practice() -> void:
 	var menus: Array = []
 	var all_results: Array = []
 	var stamina_before := _total_stamina(team)
-	for id: String in GameState.practice_slots:
+	for i in GameState.practice_slots.size():
+		var id: String = GameState.practice_slots[i]
 		if id.is_empty():
 			continue
+		var members := GameState.practice_group_members(i)
+		if members.is_empty():
+			continue
 		var menu := _find_menu(id)
-		var res: Dictionary = _training.execute_practice(id, team)
+		var res: Dictionary = _training.execute_practice(id, team, members)
 		if not res.get("success", false):
 			continue
 		menus.append(menu)

@@ -16,7 +16,7 @@
         "決勝"
       ],
       "qualify_to": "interhi_nationals",
-      "qualify_rounds": 1
+      "qualify_rounds": 3
     },
     {
       "tournament_id": "interhi_nationals",
@@ -48,7 +48,7 @@
         "決勝"
       ],
       "qualify_to": "nationals",
-      "qualify_rounds": 1
+      "qualify_rounds": 3
     },
     {
       "tournament_id": "nationals",

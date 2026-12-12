@@ -50,9 +50,10 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ribbon.add_child(title)
 
-	var vs := HBoxContainer.new()
-	vs.alignment = BoxContainer.ALIGNMENT_CENTER
-	vs.add_theme_constant_override("separation", 8)
+	var vs := HFlowContainer.new()
+	vs.alignment = FlowContainer.ALIGNMENT_CENTER
+	vs.add_theme_constant_override("h_separation", 8)
+	vs.add_theme_constant_override("v_separation", 4)
 	v.add_child(vs)
 	vs.add_child(UITheme.chip(team.team_name, Color("#2f80ed"), Color.WHITE, 12))
 	vs.add_child(UITheme.label("vs", 12, UITheme.MUTED))
@@ -62,9 +63,11 @@ func _ready() -> void:
 	sets.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sets)
 
-	var set_row := HBoxContainer.new()
-	set_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	set_row.add_theme_constant_override("separation", 6)
+	# 5セットまであると1行に収まらないので折り返す
+	var set_row := HFlowContainer.new()
+	set_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	set_row.add_theme_constant_override("h_separation", 6)
+	set_row.add_theme_constant_override("v_separation", 4)
 	v.add_child(set_row)
 	var i := 1
 	for s in state.set_scores:
@@ -88,9 +91,10 @@ func _ready() -> void:
 		mv.add_child(UITheme.label("👑 %s" % mvp.full_name, 17, UITheme.INK))
 		mv.add_child(UITheme.label("%d年  総合 %d" % [mvp.year, mvp.get_overall()], 12, UITheme.MUTED))
 
-	var cond_row := HBoxContainer.new()
-	cond_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	cond_row.add_theme_constant_override("separation", 6)
+	var cond_row := HFlowContainer.new()
+	cond_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	cond_row.add_theme_constant_override("h_separation", 6)
+	cond_row.add_theme_constant_override("v_separation", 4)
 	v.add_child(cond_row)
 	# 大会で勝ったらコイン（付与は TournamentBracket._record_pending_result() で行う）
 	if is_tournament and won:

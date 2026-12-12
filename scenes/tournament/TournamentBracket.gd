@@ -12,9 +12,11 @@ var _start_btn: Button
 var _status_card: PanelContainer
 var _status_lbl: Label
 var _results: VBoxContainer
+## 今週の試合を終え、次の試合は来週という状態
+var _waiting_next_week := false
 
 func _ready() -> void:
-	_v = UITheme.screen(self, "大会", _go_calendar)
+	_v = UITheme.screen(self, "大会", _on_back)
 	_build_ui()
 
 	var tournament_id: String = GameState.active_tournament_id
@@ -67,7 +69,7 @@ func _build_ui() -> void:
 	_opponent_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mv.add_child(_opponent_lbl)
 	_start_btn = UITheme.button("▶  試合開始！", "primary", 56, 19)
-	_start_btn.pressed.connect(_on_start_match)
+	_start_btn.pressed.connect(_on_main_button)
 	mv.add_child(_start_btn)
 
 	_status_card = UITheme.card(12, UITheme.PAPER, Color("#b8860b"), 3)
@@ -76,19 +78,34 @@ func _build_ui() -> void:
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 10)
 	_status_card.add_child(sv)
-	_status_lbl = UITheme.label("", 20, UITheme.INK)
+	_status_lbl = UITheme.label("", 16, UITheme.INK)
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	sv.add_child(_status_lbl)
-	var back := UITheme.button("カレンダーに戻る", "primary", 52, 17)
-	back.pressed.connect(_go_calendar)
+	var back := UITheme.button("次の週へ  ▶", "primary", 52, 17)
+	back.pressed.connect(_go_next_week)
 	sv.add_child(back)
 
 	_v.add_child(UITheme.section("試合結果", true))
 	_results = UITheme.scroll_list(_v)
 
-func _go_calendar() -> void:
+## 試合は1週に1試合。試合をした週は、ここから次の週へ進む
+func _go_next_week() -> void:
+	GameState.advance_week()
+	GameState.save_game()
 	SceneManager.go_to("res://scenes/calendar/CalendarView.tscn")
+
+func _on_back() -> void:
+	# 今週の試合を終えたら、戻らずに次の週へ進む
+	if _waiting_next_week or _status_card.visible:
+		return
+	SceneManager.go_to("res://scenes/calendar/CalendarView.tscn")
+
+func _on_main_button() -> void:
+	if _waiting_next_week:
+		_go_next_week()
+	else:
+		_on_start_match()
 
 func _record_pending_result() -> void:
 	var state := GameState.active_match
@@ -155,16 +172,25 @@ func _rebuild_log() -> void:
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(info)
-		info.add_child(UITheme.label("%s  vs %s" % [r.get("round", ""), r.get("opponent", "対戦校")], 13, UITheme.INK))
+		# 長い校名やセットスコアで画面からはみ出さないよう折り返す
+		var vs_lbl := UITheme.label("%s  vs %s" % [r.get("round", ""), r.get("opponent", "対戦校")], 13, UITheme.INK)
+		vs_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		info.add_child(vs_lbl)
 		var sets: String = r.get("sets", "")
 		if not sets.is_empty():
-			info.add_child(UITheme.label(sets, 11, UITheme.MUTED))
+			var sets_lbl := UITheme.label(sets, 11, UITheme.MUTED)
+			sets_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+			info.add_child(sets_lbl)
+		var rewards := VBoxContainer.new()
+		rewards.add_theme_constant_override("separation", 2)
+		rewards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(rewards)
 		var rep: int = r.get("rep", 0)
 		if rep != 0:
-			hb.add_child(UITheme.chip("評判 %+d" % rep, Color("#27ae60") if rep > 0 else UITheme.MUTED, Color.WHITE, 11))
+			rewards.add_child(UITheme.chip("評判 %+d" % rep, Color("#27ae60") if rep > 0 else UITheme.MUTED, Color.WHITE, 11))
 		var coins: int = r.get("coins", 0)
 		if coins > 0:
-			hb.add_child(UITheme.chip("🪙 +%d" % coins, Color("#c9a227"), Color.WHITE, 11))
+			rewards.add_child(UITheme.chip("🪙 +%d" % coins, Color("#c9a227"), Color.WHITE, 11))
 		_results.add_child(row)
 	if _results.get_child_count() == 0:
 		_results.add_child(UITheme.label("まだ試合はありません", 12, Color.WHITE))
@@ -177,10 +203,18 @@ func _refresh() -> void:
 	var round_idx: int = bracket.get("current_round_index", 0)
 	var rounds: Array = bracket.get("rounds", [])
 	var round_name: String = rounds[round_idx] if round_idx < rounds.size() else "決勝"
+	_waiting_next_week = int(bracket.get("played_week", -1)) == GameState.week_key()
+	_start_btn.disabled = false
+	if _waiting_next_week:
+		# 今週はもう試合をした。次の試合は来週
+		_round_lbl.text = "次は%s" % round_name
+		_opponent_lbl.text = "試合は来週！"
+		_start_btn.text = "次の週へ  ▶"
+		return
 	_round_lbl.text = round_name
 	_current_opponent = _engine.generate_tournament_opponent(bracket.get("tournament_id", ""), round_idx)
 	_opponent_lbl.text = _current_opponent.team_name
-	_start_btn.disabled = false
+	_start_btn.text = "▶  試合開始！"
 
 func _on_start_match() -> void:
 	if _current_opponent == null:
@@ -189,6 +223,7 @@ func _on_start_match() -> void:
 		_opponent_lbl.text = "先発メンバーが6人そろっていません"
 		return
 	_start_btn.disabled = true
+	GameState.active_bracket["played_week"] = GameState.week_key()
 	GameState.last_match_recorded = false
 	_engine.play_round(GameState.active_bracket, _current_opponent)
 	SceneManager.go_to("res://scenes/match/MatchSimView.tscn")
@@ -203,6 +238,9 @@ func _show_final_result() -> void:
 
 	if won_all:
 		_status_lbl.text = "🏆 優勝！おめでとう！"
+		for t in DataLoader.get_tournament_schedule():
+			if not qualify_to.is_empty() and t.get("tournament_id", "") == qualify_to:
+				_status_lbl.text += "\n%sへの出場が決まった！" % t.get("name", "")
 	elif qualified:
 		_status_lbl.text = "上位大会への出場権を獲得！"
 	else:

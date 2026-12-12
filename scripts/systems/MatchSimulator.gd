@@ -106,7 +106,8 @@ func _avg_overall(team: TeamData) -> float:
 	return total / players.size() * (MOOD_MAKER_BONUS if mood_maker else 1.0)
 
 func _check_set_end(state: MatchState) -> void:
-	var target := 15 if state.current_set == state.best_of_sets else 25
+	# 5セットマッチの最終セットだけ15点。3セットマッチは最終セットも25点
+	var target := 15 if state.best_of_sets >= 5 and state.current_set == state.best_of_sets else 25
 	var h := state.home_score
 	var a := state.away_score
 	var home_wins_set := h >= target and h - a >= 2

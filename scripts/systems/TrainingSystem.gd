@@ -2,10 +2,14 @@ class_name TrainingSystem
 extends RefCounted
 
 # 練習1回分を全員（ケガ人以外）に適用する。成長式は PlayerData.apply_growth（Web版準拠）
-func execute_practice(menu_id: String, team: TeamData) -> Dictionary:
+## members を渡すとその選手だけが練習する（練習グループ）。省略時はチーム全員
+func execute_practice(menu_id: String, team: TeamData, members: Array = []) -> Dictionary:
 	var menu := _find_menu(menu_id)
 	if menu.is_empty():
 		return {"success": false, "error": "unknown_menu"}
+	var players: Array = team.get_active_players() if members.is_empty() else members.filter(func(p: PlayerData): return not p.is_injured)
+	if players.is_empty():
+		return {"success": false, "error": "no_members"}
 
 	var ap_cost: int = menu.get("ap_cost", 1)
 	if not GameState.use_action_point(ap_cost):
@@ -22,7 +26,7 @@ func execute_practice(menu_id: String, team: TeamData) -> Dictionary:
 
 	var affected_ids: Array = []
 	var results: Array = []
-	for player in team.get_active_players():
+	for player: PlayerData in players:
 		var changes := player.apply_growth(params, base_growth, efficiency)
 		if stamina_cost >= 0:
 			player.consume_stamina(roundi(stamina_cost * player.practice_stamina_mult()))

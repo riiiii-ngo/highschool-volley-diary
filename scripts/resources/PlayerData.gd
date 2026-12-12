@@ -81,6 +81,8 @@ const FIRST_NAMES := [
 @export var scout_rank: int = 0  # スカウト選手のみ 1〜5
 
 @export var is_injured: bool = false
+## 練習グループ（0始まり。-1 は未所属で、次に整理するとき人数の少ないグループへ入る）
+@export var practice_group: int = -1
 @export var injury_weeks_remaining: int = 0
 @export var stat_history: Array = []
 
@@ -237,7 +239,8 @@ func apply_growth(params: Array, base_growth: float, efficiency: float) -> Dicti
 	var multi_factor := 1.0 / sqrt(params.size())
 	for key: String in params:
 		var cur: int = get(key)
-		var gain := base_growth * 500.0 * multi_factor * stamina_factor * efficiency * personality_growth_mult(key)
+		# 施設のレベルで能力ごとに効率が上がる（全施設最大で2倍）
+		var gain := base_growth * 500.0 * multi_factor * stamina_factor * efficiency * personality_growth_mult(key) * Facilities.param_mult(key)
 		if is_strong_param(key):
 			gain *= 1.3
 		gain *= randf_range(0.8, 1.2)

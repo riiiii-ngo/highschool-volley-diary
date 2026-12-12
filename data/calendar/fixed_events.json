@@ -119,8 +119,8 @@
       "event_type": "FIXED",
       "title": "合宿中の練習試合",
       "description": "合宿中に他校との練習試合を行う機会が来た。",
-      "month": 8,
-      "week": 2,
+      "month": 7,
+      "week": 4,
       "phase_tag": "summer_camp",
       "choices": [
         {

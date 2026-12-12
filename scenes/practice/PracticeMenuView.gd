@@ -15,6 +15,7 @@ var _name_lbl: Label
 var _desc_lbl: Label
 var _cost_row: HBoxContainer
 var _set_btn: Button
+var _members_box: VBoxContainer
 
 func _ready() -> void:
 	_slot = GameState.editing_practice_slot
@@ -32,12 +33,19 @@ func _ready() -> void:
 	var scroll := UITheme.drag_scroll()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	scroll.add_child(content)
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 6)
 	_grid.add_theme_constant_override("v_separation", 6)
-	scroll.add_child(_grid)
+	content.add_child(_grid)
+	_members_box = VBoxContainer.new()
+	_members_box.add_theme_constant_override("separation", 6)
+	content.add_child(_members_box)
 
 	var detail := UITheme.card(12, UITheme.PAPER, UITheme.INK, 3)
 	v.add_child(detail)
@@ -63,6 +71,7 @@ func _ready() -> void:
 		if mid == current_id:
 			_selected_menu = m
 	_build_cards()
+	_build_members()
 	_refresh_detail()
 
 # 未使用 ＋ 今週のメニュー（毎週抽選、解放済みのみ）＋ 休息
@@ -99,6 +108,65 @@ func _build_cards() -> void:
 	UITheme.clear(_grid)
 	for m in _all_menus():
 		_grid.add_child(_make_card(m))
+
+# ── メンバー（このグループで練習する選手） ─────────────────────────
+
+func _build_members() -> void:
+	UITheme.clear(_members_box)
+	var members := GameState.practice_group_members(_slot)
+	_members_box.add_child(UITheme.section("グループ%dのメンバー（%d人）" % [_slot + 1, members.size()], true))
+	var hint := UITheme.label("タップでこのグループに入れる / 外す（外した選手は他のグループへ）", 11, Color.WHITE)
+	hint.add_theme_color_override("font_outline_color", UITheme.INK)
+	hint.add_theme_constant_override("outline_size", 4)
+	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_members_box.add_child(hint)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_members_box.add_child(grid)
+	var roster: Array = GameState.player_team.roster.duplicate()
+	roster.sort_custom(func(a: PlayerData, b: PlayerData): return a.year > b.year if a.year != b.year else a.position < b.position)
+	for p: PlayerData in roster:
+		grid.add_child(_member_button(p))
+
+func _member_button(p: PlayerData) -> Button:
+	var inside := p.practice_group == _slot
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(0, 44)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.focus_mode = Control.FOCUS_NONE
+	var bg := Color("#fff3d6") if inside else Color("#e3e8ee")
+	var border := UITheme.ORANGE if inside else Color("#b7bfca")
+	btn.add_theme_stylebox_override("normal", UITheme.box(bg, 8, border, 3 if inside else 1, 4))
+	btn.add_theme_stylebox_override("hover", UITheme.box(bg.darkened(0.03), 8, border, 3 if inside else 1, 4))
+	btn.add_theme_stylebox_override("pressed", UITheme.box(bg.darkened(0.08), 8, border, 3 if inside else 1, 4))
+	btn.pressed.connect(_on_member_toggled.bind(p))
+	var hb := HBoxContainer.new()
+	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	hb.add_theme_constant_override("separation", 4)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(hb)
+	hb.add_child(UITheme.label("✔" if inside else "　", 14, UITheme.ORANGE))
+	var av := UITheme.avatar(p.position, 26)
+	av.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(av)
+	var name_lbl := UITheme.label("%s %d年" % [p.full_name, p.year], 12, UITheme.INK if inside else UITheme.MUTED)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.clip_text = true
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(name_lbl)
+	if not inside and p.practice_group >= 0:
+		hb.add_child(UITheme.chip("G%d" % (p.practice_group + 1), UITheme.MUTED, Color.WHITE, 9))
+	return btn
+
+func _on_member_toggled(p: PlayerData) -> void:
+	if p.practice_group == _slot:
+		# 外す：次のグループへ回す（グループは最低2つあるので必ず移れる）
+		p.practice_group = (_slot + 1) % GameState.practice_slots.size()
+	else:
+		p.practice_group = _slot
+	_build_members()
 
 func _unlocked(menu: Dictionary) -> bool:
 	var min_rep: int = menu.get("min_rep", 0)

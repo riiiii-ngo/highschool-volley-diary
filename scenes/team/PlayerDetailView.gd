@@ -70,7 +70,7 @@ func _ready() -> void:
 	sh.add_child(ssec)
 	sh.add_child(UITheme.chip(p.stamina_label(), p.stamina_color(), Color.WHITE, 12))
 	sv.add_child(_bar_row("残り", p.current_stamina, p.stamina, p.stamina_color(), "%d/%d" % [p.current_stamina, p.stamina]))
-	var snote := UITheme.label("練習で減り、毎週8回復します。少ないと練習の伸びと試合での力が下がります。", 10, UITheme.MUTED)
+	var snote := UITheme.label("練習で減り、毎週%d回復します。少ないと練習の伸びと試合での力が下がります。" % GrowthSystem.WEEKLY_STAMINA_RECOVERY, 10, UITheme.MUTED)
 	snote.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	sv.add_child(snote)
 

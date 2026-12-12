@@ -1,0 +1,17 @@
+{
+  "_schema": "facilities_v2",
+  "_version": 2,
+  "_note": "各能力はちょうど2つの施設が担当する。1レベルごとに担当能力の練習効率 +10%、最大Lv5で +50%。全施設を最大にすると全能力が +100%（2倍）",
+  "max_level": 5,
+  "bonus_per_level": 0.10,
+  "level_costs": [300, 600, 1000, 1600, 2500],
+  "level_min_rep": [0, 0, 1, 1, 2],
+  "facilities": [
+    { "id": "weight_room",  "name": "ウエイトルーム",   "icon": "🏋", "params": ["power", "stamina", "spike"],     "desc": "本格的なマシンで体を作る" },
+    { "id": "ball_machine", "name": "ボールマシン",     "icon": "🎯", "params": ["serve", "receive", "toss"],      "desc": "いつでも狙った球で反復練習" },
+    { "id": "block_machine","name": "ブロックマシン",   "icon": "🙌", "params": ["block", "speed", "spike"],       "desc": "高い打点のスパイクを再現する" },
+    { "id": "video_room",   "name": "映像分析室",       "icon": "📹", "params": ["technique", "toss", "block"],    "desc": "自分と相手のプレーを研究する" },
+    { "id": "running_track","name": "ランニングコース", "icon": "🏃", "params": ["speed", "stamina", "receive"],   "desc": "足腰と持久力を鍛える" },
+    { "id": "aircon",       "name": "空調設備",         "icon": "❄", "params": ["power", "serve", "technique"],   "desc": "一年中、集中して練習できる" }
+  ]
+}

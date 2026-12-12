@@ -90,6 +90,7 @@ func _init_new_game() -> void:
 		for pos: String in INITIAL_LINEUP[grade]:
 			player_team.roster.append(PlayerData.generate(grade, pos, BASE_STAT + (grade - 1) * 5))
 	player_team.auto_set_starters()
+	ensure_practice_groups()
 	generate_weekly_menus()
 
 func advance_week() -> void:
@@ -116,6 +117,9 @@ func advance_week() -> void:
 	EventBus.week_advanced.emit(get_current_date())
 
 # 予選を勝ち抜いて出場権を得たときだけ出られる大会
+## 毎年入部する新入生の最低人数（スカウト分を含む）
+const MIN_FRESHMEN := 6
+
 const QUALIFY_ONLY_TOURNAMENTS := ["interhi_nationals", "nationals"]
 
 func _check_weekly_events() -> void:
@@ -196,13 +200,14 @@ func _start_school_year() -> void:
 	for p in player_team.roster:
 		p.year += 1
 		p.current_stamina = p.stamina
-	# スカウトした選手が入部し、4人に満たない分は一般入部で補う
+	# スカウトした選手が入部し、MIN_FRESHMEN 人に満たない分は一般入部で補う
 	for p in player_team.pending_scouts:
 		p.year = 1
 		player_team.roster.append(p)
 		freshmen.append(p.full_name)
-	var walk_ins := maxi(0, 4 - player_team.pending_scouts.size())
-	var positions: Array = ["OH", "MB", "OP", "Se", "Li"]
+	var walk_ins := maxi(0, MIN_FRESHMEN - player_team.pending_scouts.size())
+	# OH・MB が多めに来る
+	var positions: Array = ["OH", "OH", "MB", "MB", "OP", "Se", "Li"]
 	for i in walk_ins:
 		var p := PlayerData.generate(1, positions[randi() % positions.size()], BASE_STAT)
 		player_team.roster.append(p)
@@ -237,6 +242,10 @@ func _update_phase() -> void:
 		current_phase = "nationals"
 	else:
 		current_phase = "offseason"
+
+## 週を一意に表す数（同じ週かどうかの判定用）
+func week_key() -> int:
+	return current_year * 1000 + current_month * 10 + current_week
 
 func get_current_date() -> Dictionary:
 	return {
@@ -337,8 +346,30 @@ func load_game() -> bool:
 	bonus_menu_id = loaded.bonus_menu_id
 	if weekly_menu_ids.is_empty():
 		generate_weekly_menus()
+	ensure_practice_groups()
 	pending_events.clear()
 	return true
+
+# ── 練習グループ ───────────────────────────────────────────────────
+
+## グループ未所属の選手（新入部員・スカウト加入など）を人数の少ないグループへ入れる
+func ensure_practice_groups() -> void:
+	var n := practice_slots.size()
+	var counts: Array[int] = []
+	counts.resize(n)
+	counts.fill(0)
+	for p in player_team.roster:
+		if p.practice_group >= 0 and p.practice_group < n:
+			counts[p.practice_group] += 1
+	for p in player_team.roster:
+		if p.practice_group < 0 or p.practice_group >= n:
+			var g := counts.find(counts.min())
+			p.practice_group = g
+			counts[g] += 1
+
+func practice_group_members(slot: int) -> Array[PlayerData]:
+	ensure_practice_groups()
+	return player_team.roster.filter(func(p: PlayerData): return p.practice_group == slot)
 
 # ── 今週の練習メニュー ─────────────────────────────────────────────
 
@@ -365,6 +396,16 @@ func generate_weekly_menus() -> void:
 				pick = cand
 				break
 		practice_slots[i] = pick
+
+## 施設を1レベル強化する。コイン不足・評判不足・最大レベルなら false
+func upgrade_facility(id: String) -> bool:
+	var cost := Facilities.next_cost(id)
+	if cost < 0 or player_team.coins < cost or player_team.reputation() < Facilities.next_min_rep(id):
+		return false
+	player_team.coins -= cost
+	player_team.facility_levels[id] = Facilities.level(id) + 1
+	save_game()
+	return true
 
 func is_menu_available(id: String) -> bool:
 	return id == "rest" or id in weekly_menu_ids
