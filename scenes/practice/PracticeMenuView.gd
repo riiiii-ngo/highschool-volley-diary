@@ -8,7 +8,11 @@ const _EMPTY_MENU := {
 const TIER_NAME := {1: "基礎", 2: "強化", 3: "実戦"}
 
 var _slot: int = 0
+## 画面内で選んでいる各グループのメニュー（「設定する」でまとめて反映）
+var _pending: Array[String] = []
 var _available_ap: int = 0
+var _ap_chip: PanelContainer
+var _tab_row: HBoxContainer
 var _selected_menu: Dictionary = {}
 var _grid: GridContainer
 var _name_lbl: Label
@@ -19,11 +23,17 @@ var _members_box: VBoxContainer
 
 func _ready() -> void:
 	_slot = GameState.editing_practice_slot
-	_available_ap = GameState.weekly_action_points - _other_slots_cost()
+	_pending.assign(GameState.practice_slots)
 
-	var v := UITheme.screen(self, "練習メニュー（グループ%d）" % (_slot + 1), SceneManager.go_back)
+	var v := UITheme.screen(self, "練習メニュー", SceneManager.go_back)
 	var right: HBoxContainer = v.get_meta("header_right")
-	right.add_child(UITheme.chip("残AP %d" % _available_ap, Color("#ffd34d"), UITheme.INK, 13))
+	_ap_chip = UITheme.chip("", Color("#ffd34d"), UITheme.INK, 13)
+	right.add_child(_ap_chip)
+
+	# グループの切り替え
+	_tab_row = HBoxContainer.new()
+	_tab_row.add_theme_constant_override("separation", 6)
+	v.add_child(_tab_row)
 
 	var info := UITheme.label("今週の練習メニュー（毎週入れ替わります）", 12, Color.WHITE)
 	info.add_theme_color_override("font_outline_color", UITheme.INK)
@@ -60,19 +70,63 @@ func _ready() -> void:
 	_cost_row = HBoxContainer.new()
 	_cost_row.add_theme_constant_override("separation", 6)
 	dv.add_child(_cost_row)
-	_set_btn = UITheme.button("✔  グループ%dに設定する" % (_slot + 1), "primary", 52, 17)
+	_set_btn = UITheme.button("✔  この内容で設定する", "primary", 52, 17)
 	_set_btn.disabled = true
 	_set_btn.pressed.connect(_on_execute)
 	dv.add_child(_set_btn)
 
-	var current_id: String = GameState.practice_slots[_slot]
+	_select_slot(_slot)
+
+## 編集するグループを切り替える
+func _select_slot(slot: int) -> void:
+	_slot = slot
+	_selected_menu = {}
+	var current_id: String = _pending[_slot]
 	for m in _all_menus():
-		var mid: String = m.get("menu_id", "")
-		if mid == current_id:
+		if m.get("menu_id", "") == current_id:
 			_selected_menu = m
+	_refresh_ap()
+	_build_tabs()
 	_build_cards()
 	_build_members()
 	_refresh_detail()
+
+func _refresh_ap() -> void:
+	_available_ap = GameState.weekly_action_points - _other_slots_cost()
+	var used := GameState.weekly_action_points - _available_ap + int(_find_menu(_pending[_slot]).get("ap_cost", 0))
+	(_ap_chip.get_child(0) as Label).text = "AP %d / %d" % [used, GameState.weekly_action_points]
+
+func _build_tabs() -> void:
+	UITheme.clear(_tab_row)
+	for i in _pending.size():
+		var active := i == _slot
+		var m := _find_menu(_pending[i])
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(0, 50)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		var bg := Color("#fff3d6") if active else Color.WHITE
+		var border := UITheme.ORANGE if active else Color("#9fb3c8")
+		btn.add_theme_stylebox_override("normal", UITheme.box(bg, 10, border, 4 if active else 2, 4))
+		btn.add_theme_stylebox_override("hover", UITheme.box(bg.darkened(0.03), 10, border, 4 if active else 2, 4))
+		btn.add_theme_stylebox_override("pressed", UITheme.box(bg.darkened(0.08), 10, border, 4 if active else 2, 4))
+		btn.pressed.connect(_select_slot.bind(i))
+		var vb := VBoxContainer.new()
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 0)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(vb)
+		var head := UITheme.label("グループ%d  👥%d人" % [i + 1, GameState.practice_group_members(i).size()], 11, UITheme.MUTED)
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(head)
+		var name_lbl := UITheme.label(m.get("name", "未使用"), 14, UITheme.INK if not m.is_empty() else UITheme.MUTED)
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.clip_text = true
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(name_lbl)
+		_tab_row.add_child(btn)
 
 # 未使用 ＋ 今週のメニュー（毎週抽選、解放済みのみ）＋ 休息
 func _all_menus() -> Array:
@@ -88,10 +142,10 @@ func _all_menus() -> Array:
 
 func _other_slots_cost() -> int:
 	var cost := 0
-	for i in GameState.practice_slots.size():
+	for i in _pending.size():
 		if i == _slot:
 			continue
-		var m := _find_menu(GameState.practice_slots[i])
+		var m := _find_menu(_pending[i])
 		var c: int = m.get("ap_cost", 0)
 		cost += c
 	return cost
@@ -166,6 +220,7 @@ func _on_member_toggled(p: PlayerData) -> void:
 		p.practice_group = (_slot + 1) % GameState.practice_slots.size()
 	else:
 		p.practice_group = _slot
+	_build_tabs()
 	_build_members()
 
 func _unlocked(menu: Dictionary) -> bool:
@@ -237,13 +292,18 @@ func _make_card(menu: Dictionary) -> Button:
 
 func _on_card_selected(menu: Dictionary) -> void:
 	_selected_menu = menu
+	_pending[_slot] = menu.get("menu_id", "")
+	_refresh_ap()
+	_build_tabs()
 	_build_cards()
 	_refresh_detail()
 
 func _refresh_detail() -> void:
 	UITheme.clear(_cost_row)
+	_set_btn.disabled = not _can_apply()
 	if _selected_menu.is_empty():
-		_set_btn.disabled = true
+		_name_lbl.text = "メニューを選んでください"
+		_desc_lbl.text = ""
 		return
 	_name_lbl.text = _selected_menu.get("name", "")
 	_desc_lbl.text = _selected_menu.get("description_ja", "")
@@ -252,11 +312,19 @@ func _refresh_detail() -> void:
 		for s in UITheme.STAT_DEFS:
 			if s[0] == key:
 				_cost_row.add_child(UITheme.chip("▲ %s" % s[1], s[3], Color.WHITE, 11))
-	var ap_cost: int = _selected_menu.get("ap_cost", 0)
-	_set_btn.disabled = ap_cost > _available_ap or not _unlocked(_selected_menu)
+
+## 全グループの合計APが予算内で、選んだメニューがすべて解放済みなら設定できる
+func _can_apply() -> bool:
+	var total := 0
+	for id in _pending:
+		var m := _find_menu(id)
+		if not m.is_empty() and not _unlocked(m):
+			return false
+		total += int(m.get("ap_cost", 0))
+	return total <= GameState.weekly_action_points
 
 func _on_execute() -> void:
-	if _selected_menu.is_empty():
+	if not _can_apply():
 		return
-	GameState.practice_slots[_slot] = _selected_menu.get("menu_id", "")
+	GameState.practice_slots.assign(_pending)
 	SceneManager.go_back()

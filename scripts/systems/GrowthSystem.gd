@@ -1,7 +1,6 @@
 class_name GrowthSystem
 extends RefCounted
 
-const WEEKLY_STAMINA_RECOVERY := 8
 
 func tick_week(team: TeamData) -> void:
 	for player in team.roster:
@@ -85,8 +84,7 @@ func _apply_camp_event(ev: Dictionary, team: TeamData, target: PlayerData) -> vo
 				p.recover_stamina(delta)
 
 func _tick_player(player: PlayerData) -> void:
-	# トレーナーを雇っていると回復量が増える
-	player.recover_stamina(roundi(WEEKLY_STAMINA_RECOVERY * player.weekly_recovery_mult()) + int(Facilities.staff_value("stamina_recovery")))
+	# スタミナは毎週は回復しない（休養メニュー・アイテム・イベントで回復する）
 	if player.is_injured:
 		player.injury_weeks_remaining -= 1
 		if player.injury_weeks_remaining <= 0:

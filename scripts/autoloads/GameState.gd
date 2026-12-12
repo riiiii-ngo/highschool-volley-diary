@@ -100,20 +100,15 @@ func advance_week() -> void:
 		current_month += 1
 		if current_month > 12:
 			current_month = 1
-		# 4月で年度が変わる（「○年目」は年度。春高は1月だがその年度の大会）
+		# 4月で年度が変わる（「○年目」は年度。春高は1月だがその年度の大会）。何年でも続く
 		if current_month == 4:
-			if current_year >= 3:
-				_end_three_years()
-			else:
-				current_year += 1
-				_start_school_year()
+			current_year += 1
+			_start_school_year()
 	_update_phase()
 	weekly_action_points = player_team.training_budget
 	_growth_system.tick_week(player_team)
 	generate_weekly_menus()
-	# 3年間が終わった週は、新年度のイベントや大会を出さない
-	if not pending_events.any(func(e: CalendarEvent): return e.event_id == "season_end"):
-		_check_weekly_events()
+	_check_weekly_events()
 	EventBus.week_advanced.emit(get_current_date())
 
 # 予選を勝ち抜いて出場権を得たときだけ出られる大会
@@ -178,18 +173,6 @@ func retire_third_years() -> void:
 	ev.phase_tag = current_phase
 	ev.choices = [{"label": "はい", "action_id": "acknowledge", "consequence_preview": ""}]
 	pending_events.append(ev)
-
-## 3年間（3シーズン）が終わったら監督生活終了
-func _end_three_years() -> void:
-	retire_third_years()
-	var ev2 := CalendarEvent.new()
-	ev2.event_id = "season_end"
-	ev2.title = "監督生活3年間終了"
-	ev2.description = "3年間の監督生活が終わりました。結果を振り返りましょう。"
-	ev2.month = current_month
-	ev2.phase_tag = "offseason"
-	ev2.choices = [{"label": "振り返る", "action_id": "go_ending", "consequence_preview": ""}]
-	pending_events.append(ev2)
 
 ## 4月の新年度。進級して新入部員が入る
 func _start_school_year() -> void:

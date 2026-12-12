@@ -35,7 +35,7 @@ const PERSONALITIES := {
 	"normal": ["普通", "", Color("#6b7c93"), 36, [], [], 0],
 	"hard_worker": ["努力家", "スタミナが減っても伸びが落ちにくい", Color("#2f80ed"), 11, ["technique", "receive", "stamina"], ["power", "spike"], 0],
 	"hasty": ["せっかち", "練習でスタミナを1.5倍使う", Color("#e8453c"), 11, ["speed", "spike", "serve"], ["technique", "toss", "receive"], 0],
-	"easygoing": ["のんびり", "毎週のスタミナ回復が2倍", Color("#27ae60"), 11, ["stamina", "receive", "toss"], ["speed", "power"], 0],
+	"easygoing": ["のんびり", "スタミナの回復量が2倍", Color("#27ae60"), 11, ["stamina", "receive", "toss"], ["speed", "power"], 0],
 	"clutch": ["勝負強い", "試合での強さ+8%", Color("#f2994a"), 9, ["serve", "spike"], ["toss", "stamina"], 0],
 	"mood_maker": ["ムードメーカー", "スタメンにいるとチーム全員の試合での強さ+3%", Color("#d6336c"), 8, ["toss", "stamina"], ["technique"], 0],
 	"moody": ["気分屋", "試合での強さが週ごとに-15%〜+15%でぶれる", Color("#9b51e0"), 7, ["power", "spike", "block"], ["technique", "receive", "serve"], 0],
@@ -152,7 +152,7 @@ func _param_list(keys: Array) -> String:
 func practice_stamina_mult() -> float:
 	return 1.5 if personality == "hasty" else 1.0
 
-func weekly_recovery_mult() -> float:
+func recovery_mult() -> float:
 	return 2.0 if personality == "easygoing" else 1.0
 
 # 気分屋の調子。選手と週ごとに決まり、同じ週の試合中は変わらない（0.85〜1.15）
@@ -265,7 +265,7 @@ func consume_stamina(amount: int) -> void:
 	current_stamina = maxi(0, current_stamina - amount)
 
 func recover_stamina(amount: int) -> void:
-	current_stamina = mini(stamina, current_stamina + amount)
+	current_stamina = mini(stamina, current_stamina + roundi(amount * recovery_mult()))
 
 # ── 生成 ───────────────────────────────────────────────────────────
 

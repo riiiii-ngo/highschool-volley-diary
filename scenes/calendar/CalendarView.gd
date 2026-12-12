@@ -467,12 +467,14 @@ func _total_stamina(team: TeamData) -> int:
 		sum += p.current_stamina
 	return sum
 
+## オンライン対戦にする予定なので、今は「開発中」とだけ出す（試合は始めない）
 func _on_scrimmage_pressed() -> void:
-	if GameState.player_team.starting_rotation.size() < 6:
-		_show_rotation_warning()
-		return
-	GameState.start_scrimmage()
-	SceneManager.go_to("res://scenes/match/MatchSimView.tscn")
+	var ev := CalendarEvent.new()
+	ev.event_id = "online_match_wip"
+	ev.title = "🚧 開発中"
+	ev.description = "オンライン対戦（ほかのプレイヤーのチームと戦うモード）を開発中です。\nもうしばらくお待ちください。"
+	ev.choices = [{"label": "閉じる", "action_id": "close", "consequence_preview": ""}]
+	_push_popup(ev)
 
 func _on_scout_pressed() -> void:
 	SceneManager.go_to("res://scenes/recruitment/ScoutingView.tscn")
