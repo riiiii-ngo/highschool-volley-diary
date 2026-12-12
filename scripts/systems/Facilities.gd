@@ -37,3 +37,43 @@ static func param_mult(param: String) -> float:
 		if param in f.get("params", []):
 			bonus += per * level(f.get("id", ""))
 	return 1.0 + bonus
+
+# ── アイテム（消耗品） ─────────────────────────────────────────────
+
+static func items() -> Array:
+	return DataLoader.get_shop_items()
+
+static func find_item(id: String) -> Dictionary:
+	for it in items():
+		if it.get("id", "") == id:
+			return it
+	return {}
+
+## 練習ブースト（アイテム）の倍率。効果中でなければ 1.0
+static func practice_boost_mult() -> float:
+	var team := GameState.player_team
+	if team == null or team.practice_boost_weeks <= 0:
+		return 1.0
+	return 1.0 + team.practice_boost
+
+# ── スタッフ（雇うとずっと効果が続く） ─────────────────────────────
+
+static func staff() -> Array:
+	return DataLoader.get_shop_staff()
+
+static func find_staff(id: String) -> Dictionary:
+	for s in staff():
+		if s.get("id", "") == id:
+			return s
+	return {}
+
+## 雇っているスタッフの、ある効果の値の合計
+static func staff_value(effect: String) -> float:
+	var team := GameState.player_team
+	var total := 0.0
+	if team == null:
+		return total
+	for s in staff():
+		if s.get("effect", "") == effect and s.get("id", "") in team.staff:
+			total += float(s.get("value", 0.0))
+	return total

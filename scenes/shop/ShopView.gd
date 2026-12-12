@@ -1,9 +1,15 @@
 extends Control
 ## ショップ：コインで施設を強化する（レベルごとに担当能力の練習効率が上がる）
 
+const TABS := [["facility", "🏠 施設"], ["item", "🎒 アイテム"], ["staff", "🧑 スタッフ"]]
+
 var _coin_chip: PanelContainer
+var _tab_row: HBoxContainer
+var _info: Label
+var _summary_card: PanelContainer
 var _summary: HFlowContainer
 var _list: VBoxContainer
+var _tab := "facility"
 
 func _ready() -> void:
 	var v := UITheme.screen(self, "ショップ", SceneManager.go_back)
@@ -11,12 +17,22 @@ func _ready() -> void:
 	_coin_chip = UITheme.chip("", Color("#c9a227"), Color.WHITE, 13)
 	right.add_child(_coin_chip)
 
-	# 能力ごとの今の練習効率
-	var sum_card := UITheme.card(8)
-	v.add_child(sum_card)
+	_tab_row = HBoxContainer.new()
+	_tab_row.add_theme_constant_override("separation", 6)
+	v.add_child(_tab_row)
+
+	_info = UITheme.label("", 12, Color.WHITE)
+	_info.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	_info.add_theme_color_override("font_outline_color", UITheme.INK)
+	_info.add_theme_constant_override("outline_size", 4)
+	v.add_child(_info)
+
+	# 施設タブ：能力ごとの今の練習効率
+	_summary_card = UITheme.card(8)
+	v.add_child(_summary_card)
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 4)
-	sum_card.add_child(sv)
+	_summary_card.add_child(sv)
 	sv.add_child(UITheme.label("練習効率（全施設を最大にすると全能力 ×2.0）", 11, UITheme.MUTED))
 	_summary = HFlowContainer.new()
 	_summary.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -24,22 +40,93 @@ func _ready() -> void:
 	_summary.add_theme_constant_override("v_separation", 4)
 	sv.add_child(_summary)
 
-	v.add_child(UITheme.section("施設", true))
 	_list = UITheme.scroll_list(v, 8)
 	_rebuild()
 
 func _rebuild() -> void:
 	var team := GameState.player_team
 	(_coin_chip.get_child(0) as Label).text = "🪙 %d" % team.coins
-	UITheme.clear(_summary)
-	for key: String in PlayerData.PARAM_KEYS:
-		var m := Facilities.param_mult(key)
-		var col: Color = PlayerData.PARAM_COLOR[key] if m > 1.0 else Color("#b7bfca")
-		var chip := UITheme.chip("%s ×%.1f" % [PlayerData.PARAM_SHORT[key], m], col, Color.WHITE, 11)
-		_summary.add_child(chip)
+	UITheme.clear(_tab_row)
+	for t in TABS:
+		var b := Button.new()
+		b.text = t[1]
+		b.custom_minimum_size = Vector2(0, 42)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UITheme.style_button(b, "primary" if t[0] == _tab else "secondary", 14)
+		b.pressed.connect(_on_tab.bind(t[0]))
+		_tab_row.add_child(b)
+	_summary_card.visible = _tab == "facility"
 	UITheme.clear(_list)
-	for f in Facilities.all():
-		_list.add_child(_facility_card(f))
+	match _tab:
+		"facility":
+			_info.text = "施設はレベルを上げるほど、担当する能力の練習の伸びが上がります。"
+			UITheme.clear(_summary)
+			for key: String in PlayerData.PARAM_KEYS:
+				var m := Facilities.param_mult(key)
+				var col: Color = PlayerData.PARAM_COLOR[key] if m > 1.0 else Color("#b7bfca")
+				_summary.add_child(UITheme.chip("%s ×%.1f" % [PlayerData.PARAM_SHORT[key], m], col, Color.WHITE, 11))
+			for f in Facilities.all():
+				_list.add_child(_facility_card(f))
+		"item":
+			_info.text = "アイテムは買うとすぐに使います。"
+			if team.practice_boost_weeks > 0:
+				_list.add_child(UITheme.chip("✨ 練習の伸び +%d%%（あと%d週）" % [roundi(team.practice_boost * 100), team.practice_boost_weeks], UITheme.ORANGE, Color.WHITE, 12))
+			for it in Facilities.items():
+				_list.add_child(_shop_card(it, false))
+		"staff":
+			_info.text = "スタッフは一度雇うと、ずっと効果が続きます。"
+			for st in Facilities.staff():
+				_list.add_child(_shop_card(st, team.staff.has(st.get("id", ""))))
+
+func _on_tab(tab: String) -> void:
+	_tab = tab
+	_rebuild()
+
+## アイテム・スタッフ共通のカード（done = 雇用済み）
+func _shop_card(d: Dictionary, done: bool) -> Control:
+	var team := GameState.player_team
+	var cost: int = d.get("cost", 0)
+	var min_rep: int = d.get("min_rep", 0)
+	var card := UITheme.card(10, Color("#fff3d6") if done else UITheme.PAPER, Color("#27ae60") if done else UITheme.INK, 3 if done else 2)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	card.add_child(hb)
+	var icon := UITheme.label(d.get("icon", "🎁"), 28, UITheme.INK)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(icon)
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 3)
+	hb.add_child(mid)
+	mid.add_child(UITheme.label(d.get("name", ""), 15, UITheme.INK))
+	var desc := UITheme.label(d.get("desc", ""), 11, UITheme.MUTED)
+	desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	mid.add_child(desc)
+
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(84, 52)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var is_staff := _tab == "staff"
+	if done:
+		btn.text = "雇用中"
+		UITheme.style_button(btn, "secondary", 13)
+		btn.disabled = true
+	elif team.reputation() < min_rep:
+		btn.text = "🔒 評判\n「%s」" % TeamData.REPUTATION_NAMES[min_rep]
+		UITheme.style_button(btn, "secondary", 11)
+		btn.disabled = true
+	else:
+		btn.text = "🪙 %d\n%s" % [cost, "雇う" if is_staff else "買う"]
+		UITheme.style_button(btn, "primary", 13)
+		btn.disabled = team.coins < cost
+		btn.pressed.connect(_on_buy.bind(d.get("id", ""), is_staff))
+	hb.add_child(btn)
+	return card
+
+func _on_buy(id: String, is_staff: bool) -> void:
+	var ok := GameState.hire_staff(id) if is_staff else GameState.buy_item(id)
+	if ok:
+		_rebuild()
 
 func _facility_card(f: Dictionary) -> Control:
 	var team := GameState.player_team

@@ -49,7 +49,10 @@ func _ready() -> void:
 	var sec := UITheme.section("能力")
 	sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ah.add_child(sec)
-	ah.add_child(UITheme.chip("試合での強さ %d" % roundi(p.combat_score()), UITheme.ORANGE, Color.WHITE, 13))
+	ah.add_child(UITheme.label("総合 %d" % p.get_overall(), 12, UITheme.INK))
+	ah.add_child(UITheme.grade_chip(p.get_overall(), 12))
+	ah.add_child(UITheme.label(" 試合での強さ %d" % roundi(p.combat_score()), 12, UITheme.INK))
+	ah.add_child(UITheme.grade_chip(p.combat_score(), 12))
 	for s in UITheme.SKILL_DEFS:
 		var val: int = p.get(s[0])
 		av.add_child(_ability_row(p, s[0], s[1], val, s[3]))
@@ -70,7 +73,7 @@ func _ready() -> void:
 	sh.add_child(ssec)
 	sh.add_child(UITheme.chip(p.stamina_label(), p.stamina_color(), Color.WHITE, 12))
 	sv.add_child(_bar_row("残り", p.current_stamina, p.stamina, p.stamina_color(), "%d/%d" % [p.current_stamina, p.stamina]))
-	var snote := UITheme.label("練習で減り、毎週%d回復します。少ないと練習の伸びと試合での力が下がります。" % GrowthSystem.WEEKLY_STAMINA_RECOVERY, 10, UITheme.MUTED)
+	var snote := UITheme.label("練習で減り、毎週%d回復します。少ないと練習の伸びと試合での力が下がります。" % (GrowthSystem.WEEKLY_STAMINA_RECOVERY + int(Facilities.staff_value("stamina_recovery"))), 10, UITheme.MUTED)
 	snote.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	sv.add_child(snote)
 
@@ -94,7 +97,7 @@ func _ready() -> void:
 			row.add_theme_constant_override("separation", 6)
 			row.add_child(UITheme.chip("%d月第%d週" % [m, w], UITheme.INK, Color.WHITE, 10))
 			row.add_child(UITheme.label("総合 %d" % ovr, 12, UITheme.INK))
-			row.add_child(UITheme.grade_chip(ovr, 10))
+			row.add_child(UITheme.grade_chip(ovr, 11))
 			hv.add_child(row)
 
 func _ability_row(p: PlayerData, key: String, name_text: String, val: int, color: Color) -> Control:
@@ -114,22 +117,13 @@ func _ability_row(p: PlayerData, key: String, name_text: String, val: int, color
 	var n := UITheme.label(name_text, 13, UITheme.INK if strong or p.is_easy_param(key) else UITheme.MUTED)
 	n.custom_minimum_size = Vector2(72, 0)
 	hb.add_child(n)
-	var bar := ProgressBar.new()
-	bar.max_value = 99
-	bar.value = val
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 12)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_theme_stylebox_override("fill", UITheme.box(color, 6, Color(0, 0, 0, 0), 0, 0))
-	bar.add_theme_stylebox_override("background", UITheme.box(UITheme.TRACK, 6, Color(0, 0, 0, 0), 0, 0))
-	hb.add_child(bar)
-	var vl := UITheme.label(str(val), 13, color.darkened(0.2))
-	vl.custom_minimum_size = Vector2(26, 0)
+	var vl := UITheme.label(str(val), 15, color.darkened(0.2))
+	vl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hb.add_child(vl)
-	var g := UITheme.grade_chip(val, 10)
-	g.custom_minimum_size = Vector2(30, 0)
+	var g := UITheme.grade_chip(val, 11)
+	g.custom_minimum_size = Vector2(36, 0)
+	(g.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hb.add_child(g)
 	return hb
 

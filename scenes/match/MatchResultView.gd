@@ -89,7 +89,7 @@ func _ready() -> void:
 		mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mh.add_child(mv)
 		mv.add_child(UITheme.label("👑 %s" % mvp.full_name, 17, UITheme.INK))
-		mv.add_child(UITheme.label("%d年  総合 %d" % [mvp.year, mvp.get_overall()], 12, UITheme.MUTED))
+		mv.add_child(UITheme.label("%d年  総合 %d %s" % [mvp.year, mvp.get_overall(), UITheme.grade_letter(mvp.get_overall())], 12, UITheme.MUTED))
 
 	var cond_row := HFlowContainer.new()
 	cond_row.alignment = FlowContainer.ALIGNMENT_CENTER

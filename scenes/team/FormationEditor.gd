@@ -259,7 +259,7 @@ func _bench_token(p: PlayerData) -> Button:
 	n.clip_text = true
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(n)
-	var o := UITheme.label("総合%d" % p.get_overall(), 9, UITheme.MUTED)
+	var o := UITheme.label("総合%d %s" % [p.get_overall(), UITheme.grade_letter(p.get_overall())], 9, UITheme.MUTED)
 	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	o.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(o)

@@ -22,14 +22,17 @@ func execute_practice(menu_id: String, team: TeamData, members: Array = []) -> D
 	if menu_id == GameState.bonus_menu_id:
 		base_growth *= GameState.BONUS_MULTIPLIER
 	var stamina_cost: int = menu.get("stamina_cost", 0)
-	var efficiency := _plan_efficiency(menu.get("category", ""))
+	# アイテムの練習ブーストと、戦術コーチ（全練習の伸びアップ）
+	var efficiency := _plan_efficiency(menu.get("category", "")) * Facilities.practice_boost_mult() * (1.0 + Facilities.staff_value("practice_all"))
+	# 栄養士がいると練習で減るスタミナが少ない
+	var stamina_mult := 1.0 - Facilities.staff_value("practice_stamina")
 
 	var affected_ids: Array = []
 	var results: Array = []
 	for player: PlayerData in players:
 		var changes := player.apply_growth(params, base_growth, efficiency)
 		if stamina_cost >= 0:
-			player.consume_stamina(roundi(stamina_cost * player.practice_stamina_mult()))
+			player.consume_stamina(roundi(stamina_cost * player.practice_stamina_mult() * stamina_mult))
 		else:
 			player.recover_stamina(-stamina_cost)
 		for stat in changes:

@@ -91,8 +91,9 @@ func is_bracket_complete(bracket: Dictionary) -> bool:
 const OPPONENT_STRENGTH := {
 	"interhi_prefectural": [30, 38, 46],
 	"qualifier": [36, 45, 54],
-	"interhi_nationals": [50, 62, 74],
-	"nationals": [58, 72, 86],
+	# 全国大会：施設・スタッフをそろえれば決勝までは安定、決勝は工夫しないと勝ち切れない
+	"interhi_nationals": [50, 56, 68],
+	"nationals": [60, 66, 78],
 }
 
 func generate_tournament_opponent(tournament_id: String, round_index: int) -> TeamData:

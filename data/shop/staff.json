@@ -1,0 +1,11 @@
+{
+  "_schema": "staff_v1",
+  "_version": 1,
+  "_note": "一度雇うとずっと効果が続く。各スタッフ1人まで",
+  "staff": [
+    { "id": "trainer",      "name": "トレーナー",       "icon": "💪", "cost": 1500, "min_rep": 0, "effect": "stamina_recovery", "value": 4,    "desc": "体のケアを担当。毎週のスタミナ回復 +4" },
+    { "id": "nutritionist", "name": "栄養士",           "icon": "🥗", "cost": 1500, "min_rep": 0, "effect": "practice_stamina", "value": 0.2,  "desc": "食事を管理。練習で減るスタミナ -20%" },
+    { "id": "scouter",      "name": "スカウトマン",     "icon": "🕵", "cost": 2500, "min_rep": 1, "effect": "yearly_scout",     "value": 1,    "desc": "有望な中学生を探す。毎年4月のスカウトチケット +1" },
+    { "id": "coach",        "name": "戦術コーチ",       "icon": "📋", "cost": 3000, "min_rep": 1, "effect": "practice_all",     "value": 0.10, "desc": "練習を指導。すべての練習の伸び +10%" }
+  ]
+}

@@ -60,7 +60,7 @@ func _row(p: PlayerData, on_court: bool) -> Control:
 	info.add_theme_constant_override("separation", 0)
 	hb.add_child(info)
 	info.add_child(UITheme.label(p.full_name, 13, UITheme.INK))
-	info.add_child(UITheme.label("総合 %d  スタミナ %d/%d" % [p.get_overall(), p.current_stamina, p.stamina], 10, p.stamina_color()))
+	info.add_child(UITheme.label("総合 %d %s  体力 %d/%d" % [p.get_overall(), UITheme.grade_letter(p.get_overall()), p.current_stamina, p.stamina], 10, p.stamina_color()))
 	if on_court:
 		var out_btn := UITheme.button("OUT", "accent" if selected else "secondary", 34, 12)
 		out_btn.custom_minimum_size = Vector2(58, 34)

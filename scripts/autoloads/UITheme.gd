@@ -219,19 +219,15 @@ func stat_bar(short: String, value: int, color: Color, max_value: int = 100) -> 
 	var name_lbl := label(short, 10, MUTED)
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(name_lbl)
-	var bar := ProgressBar.new()
-	bar.max_value = max_value
-	bar.value = value
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(28, 8)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_theme_stylebox_override("fill", box(color, 4, Color(0, 0, 0, 0), 0, 0))
-	bar.add_theme_stylebox_override("background", box(TRACK, 4, Color(0, 0, 0, 0), 0, 0))
-	hb.add_child(bar)
-	var val_lbl := label(str(value), 10, color.darkened(0.2))
-	val_lbl.custom_minimum_size = Vector2(20, 0)
+	# 能力は「数値＋ランク」で示す（ゲージは体力だけ）
+	var val_lbl := label(str(value), 12, color.darkened(0.25))
+	val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hb.add_child(val_lbl)
+	var g := grade_chip(value, 9)
+	g.custom_minimum_size = Vector2(22, 0)
+	(g.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hb.add_child(g)
 	return hb
 
 # 能力値の文字ランク（Web版 getRank 準拠）
@@ -258,6 +254,34 @@ func grade_color(letter: String) -> Color:
 		"D": return Color("#6b7c93")
 		"E": return Color("#9aa7b6")
 	return Color("#b7bfca")
+
+## 体力（残りスタミナ）のゲージ。「体力 [■■■□] 26/31」
+func stamina_gauge(p: PlayerData, font_size: int = 10) -> HBoxContainer:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(label("体力", font_size, INK))
+	var bar := ProgressBar.new()
+	bar.max_value = maxi(1, p.stamina)
+	bar.value = p.current_stamina
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("fill", box(p.stamina_color(), 5, Color(0, 0, 0, 0), 0, 0))
+	bar.add_theme_stylebox_override("background", box(TRACK, 5, Color(0, 0, 0, 0), 0, 0))
+	hb.add_child(bar)
+	hb.add_child(label("%d/%d %s" % [p.current_stamina, p.stamina, p.stamina_label()], font_size, p.stamina_color().darkened(0.2)))
+	return hb
+
+## ランクの文字をランク色で書いたラベル（数値の代わりに使う）
+func grade_label(v: float, font_size: int = 13) -> Label:
+	var letter := grade_letter(v)
+	var l := label(letter, font_size, grade_color(letter))
+	l.add_theme_color_override("font_outline_color", Color.WHITE)
+	l.add_theme_constant_override("outline_size", 3)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
 
 func grade_chip(v: float, font_size: int = 11) -> PanelContainer:
 	var letter := grade_letter(v)

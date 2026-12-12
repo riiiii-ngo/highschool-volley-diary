@@ -95,9 +95,11 @@ func _make_player_card(p: PlayerData) -> Control:
 	var ovr_box := VBoxContainer.new()
 	ovr_box.add_theme_constant_override("separation", 0)
 	top.add_child(ovr_box)
-	var ovr := UITheme.label(str(p.get_overall()), 22, UITheme.ORANGE)
-	ovr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ovr_box.add_child(ovr)
+	var ovr_row := HBoxContainer.new()
+	ovr_row.add_theme_constant_override("separation", 2)
+	ovr_box.add_child(ovr_row)
+	ovr_row.add_child(UITheme.label(str(p.get_overall()), 18, UITheme.ORANGE))
+	ovr_row.add_child(UITheme.grade_chip(p.get_overall(), 11))
 	var ovr_sub := UITheme.label("総合", 9, UITheme.MUTED)
 	ovr_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ovr_box.add_child(ovr_sub)
@@ -120,9 +122,7 @@ func _make_player_card(p: PlayerData) -> Control:
 			(bar.get_child(0) as Label).add_theme_color_override("font_color", UITheme.INK)
 		grid.add_child(bar)
 
-	var stamina := UITheme.chip("スタミナ %d/%d %s" % [p.current_stamina, p.stamina, p.stamina_label()], p.stamina_color(), Color.WHITE, 10)
-	stamina.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(stamina)
+	v.add_child(UITheme.stamina_gauge(p))
 	return card
 
 func _on_player_detail(player_id: String) -> void:

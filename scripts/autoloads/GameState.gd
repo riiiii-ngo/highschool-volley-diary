@@ -215,7 +215,8 @@ func _start_school_year() -> void:
 	player_team.pending_scouts.clear()
 	player_team.auto_set_starters()
 
-	player_team.scout_tickets += 2
+	var extra_tickets := int(Facilities.staff_value("yearly_scout"))
+	player_team.scout_tickets += 2 + extra_tickets
 	player_team.season_wins = 0
 	player_team.season_losses = 0
 	qualified_tournament_id = ""
@@ -223,7 +224,7 @@ func _start_school_year() -> void:
 	var ev := CalendarEvent.new()
 	ev.event_id = "new_school_year_%d" % current_year
 	ev.title = "新年度・新入部員"
-	ev.description = "新年度が始まり、全員が1学年上がりました。\n\n新入部員: %s\n\nスカウトチケットを2枚受け取りました。" % "、".join(freshmen)
+	ev.description = "新年度が始まり、全員が1学年上がりました。\n\n新入部員: %s\n\nスカウトチケットを%d枚受け取りました。" % ["、".join(freshmen), 2 + extra_tickets]
 	ev.month = current_month
 	ev.phase_tag = "recruitment"
 	ev.choices = [{"label": "はい", "action_id": "acknowledge", "consequence_preview": ""}]
@@ -404,6 +405,46 @@ func upgrade_facility(id: String) -> bool:
 		return false
 	player_team.coins -= cost
 	player_team.facility_levels[id] = Facilities.level(id) + 1
+	save_game()
+	return true
+
+## アイテムを買ってすぐ使う。コイン不足・評判不足なら false
+func buy_item(id: String) -> bool:
+	var it := Facilities.find_item(id)
+	if it.is_empty():
+		return false
+	var cost: int = it.get("cost", 0)
+	if player_team.coins < cost or player_team.reputation() < int(it.get("min_rep", 0)):
+		return false
+	player_team.coins -= cost
+	match it.get("effect", ""):
+		"stamina_all":
+			for p in player_team.roster:
+				p.recover_stamina(int(it.get("value", 0)))
+		"stamina_full":
+			for p in player_team.roster:
+				p.recover_stamina(p.stamina)
+		"practice_boost":
+			# 効果の高いほうが残り、週数は足し合わせる
+			player_team.practice_boost = maxf(player_team.practice_boost, float(it.get("value", 0.0)))
+			player_team.practice_boost_weeks += int(it.get("weeks", 1))
+		"scout_ticket":
+			player_team.scout_tickets += 1
+		"gold_scout_ticket":
+			player_team.gold_scout_tickets += 1
+	save_game()
+	return true
+
+## スタッフを雇う。雇用済み・コイン不足・評判不足なら false
+func hire_staff(id: String) -> bool:
+	var s := Facilities.find_staff(id)
+	if s.is_empty() or id in player_team.staff:
+		return false
+	var cost: int = s.get("cost", 0)
+	if player_team.coins < cost or player_team.reputation() < int(s.get("min_rep", 0)):
+		return false
+	player_team.coins -= cost
+	player_team.staff.append(id)
 	save_game()
 	return true
 

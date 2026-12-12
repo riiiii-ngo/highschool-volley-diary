@@ -2,30 +2,7 @@ extends Control
 
 const C_INK := Color("#1b2a3f")
 const C_MUTED := Color("#6b7c93")
-const C_GAUGE_BASE := Color("#5b7fa6")   # 練習前の値
 const C_GAUGE_GAIN := Color("#ff8a00")   # 今回伸びた分
-const C_GAUGE_BG := Color("#e3e9f0")
-const GAUGE_MAX := 100.0
-
-## 能力ゲージ：練習前の値を青、今回伸びた分をオレンジで描く（伸びた分は少し遅れて伸びる）
-class StatGauge extends Control:
-	var before := 0.0
-	var after := 0.0
-	var max_val := 100.0
-	var grow := 0.0:  # 0→1 で伸びた分が現れる
-		set(v):
-			grow = v
-			queue_redraw()
-
-	func _draw() -> void:
-		var r := Rect2(Vector2(0, size.y * 0.2), Vector2(size.x, size.y * 0.6))
-		draw_rect(r, C_GAUGE_BG)
-		var w_before := size.x * clampf(before / max_val, 0.0, 1.0)
-		var w_after := size.x * clampf(after / max_val, 0.0, 1.0)
-		draw_rect(Rect2(r.position, Vector2(w_before, r.size.y)), C_GAUGE_BASE)
-		if w_after > w_before:
-			var w_gain := (w_after - w_before) * grow
-			draw_rect(Rect2(r.position + Vector2(w_before, 0), Vector2(w_gain, r.size.y)), C_GAUGE_GAIN)
 
 var _card: PanelContainer
 
@@ -191,7 +168,7 @@ func _stat_tile(stat_name: String, col: Color, amount: int, delay: float) -> Con
 		tw.tween_method(func(x: float): num.text = "+%d" % roundi(x), 0.0, float(amount), 0.6)
 	return tile
 
-## 選手カード：全能力をゲージで表示し、今回伸びた分はオレンジのゲージと「+x」で示す
+## 選手カード：全能力を数値とランクで表示し、今回伸びた分はオレンジの数値と「+x」で示す
 func _player_row(e: Dictionary, is_top: bool, delay: float) -> Control:
 	var row := PanelContainer.new()
 	var border := Color("#ffb020") if is_top else Color("#c9d5e2")
@@ -226,6 +203,8 @@ func _player_row(e: Dictionary, is_top: bool, delay: float) -> Control:
 		var now: int = p.get(key) if p else 0
 		var d: int = stats.get(key, 0)
 		grid.add_child(_stat_line(PlayerData.PARAM_SHORT[key], now - d, now, d, delay))
+	if p:
+		v.add_child(UITheme.stamina_gauge(p))
 	return row
 
 func _stat_line(short_name: String, before: int, after: int, gain: int, delay: float) -> Control:
@@ -235,27 +214,27 @@ func _stat_line(short_name: String, before: int, after: int, gain: int, delay: f
 	var name_lbl := _label(short_name, 10, C_MUTED)
 	name_lbl.custom_minimum_size = Vector2(22, 0)
 	hb.add_child(name_lbl)
-	var g := StatGauge.new()
-	g.before = before
-	g.after = after
-	g.max_val = maxf(GAUGE_MAX, after)
-	g.custom_minimum_size = Vector2(0, 12)
-	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hb.add_child(g)
-	var val := _label(str(after), 11, C_INK)
-	val.custom_minimum_size = Vector2(18, 0)
-	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var num := _label(str(after), 12, C_INK if gain == 0 else C_GAUGE_GAIN)
+	num.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hb.add_child(num)
+	var val := UITheme.grade_chip(after, 10)
+	val.custom_minimum_size = Vector2(28, 0)
+	var val_lbl := val.get_child(0) as Label
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# ランクが上がったら印をつける
+	if UITheme.grade_letter(after) != UITheme.grade_letter(before):
+		val_lbl.text += "↑"
 	hb.add_child(val)
 	var plus := _label("+%d" % gain if gain > 0 else "", 11, C_GAUGE_GAIN)
 	plus.custom_minimum_size = Vector2(20, 0)
 	hb.add_child(plus)
 	if gain > 0:
+		# 練習前の値から数え上げる
+		num.text = str(before)
 		var tw := create_tween()
 		tw.tween_interval(delay + 0.2)
-		tw.tween_property(g, "grow", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	else:
-		g.grow = 1.0
+		tw.tween_method(func(x: float): num.text = str(roundi(x)), float(before), float(after), 0.45)
 	return hb
 
 func _section(text: String) -> Control:

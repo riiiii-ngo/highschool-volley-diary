@@ -1,0 +1,13 @@
+{
+  "_schema": "items_v1",
+  "_version": 1,
+  "_note": "買うとすぐ使う消耗品。練習ブーストは効果の高いほうが残り、週数は足し合わせる",
+  "items": [
+    { "id": "sports_drink", "name": "スポーツドリンク",       "icon": "🥤", "cost": 150,  "min_rep": 0, "effect": "stamina_all", "value": 10,  "desc": "部員全員のスタミナ +10" },
+    { "id": "meal_ticket",  "name": "学食のサービス券",       "icon": "🍛", "cost": 400,  "min_rep": 0, "effect": "practice_boost", "value": 0.15, "weeks": 3, "desc": "3週間、練習の伸び +15%" },
+    { "id": "massage",      "name": "マッサージ券",           "icon": "💆", "cost": 700,  "min_rep": 0, "effect": "stamina_full", "desc": "部員全員のスタミナを全回復" },
+    { "id": "bbq_ticket",   "name": "バーベキューチケット",   "icon": "🍖", "cost": 1200, "min_rep": 1, "effect": "practice_boost", "value": 0.30, "weeks": 4, "desc": "4週間、練習の伸び +30%" },
+    { "id": "scout_ticket", "name": "スカウトチケット",       "icon": "🎫", "cost": 900,  "min_rep": 1, "effect": "scout_ticket", "desc": "スカウトチケットを1枚もらう" },
+    { "id": "gold_scout",   "name": "金のスカウトチケット",   "icon": "🎟", "cost": 4000, "min_rep": 2, "effect": "gold_scout_ticket", "desc": "金のスカウトチケットを1枚もらう" }
+  ]
+}

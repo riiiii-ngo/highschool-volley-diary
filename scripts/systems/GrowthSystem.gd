@@ -6,6 +6,10 @@ const WEEKLY_STAMINA_RECOVERY := 8
 func tick_week(team: TeamData) -> void:
 	for player in team.roster:
 		_tick_player(player)
+	if team.practice_boost_weeks > 0:
+		team.practice_boost_weeks -= 1
+		if team.practice_boost_weeks == 0:
+			team.practice_boost = 0.0
 	_try_random_event(team)
 
 func _try_random_event(team: TeamData) -> void:
@@ -81,7 +85,8 @@ func _apply_camp_event(ev: Dictionary, team: TeamData, target: PlayerData) -> vo
 				p.recover_stamina(delta)
 
 func _tick_player(player: PlayerData) -> void:
-	player.recover_stamina(roundi(WEEKLY_STAMINA_RECOVERY * player.weekly_recovery_mult()))
+	# トレーナーを雇っていると回復量が増える
+	player.recover_stamina(roundi(WEEKLY_STAMINA_RECOVERY * player.weekly_recovery_mult()) + int(Facilities.staff_value("stamina_recovery")))
 	if player.is_injured:
 		player.injury_weeks_remaining -= 1
 		if player.injury_weeks_remaining <= 0:

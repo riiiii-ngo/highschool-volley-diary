@@ -57,11 +57,15 @@ func simulate_rally(state: MatchState, home: TeamData, away: TeamData) -> Dictio
 	_check_set_end(state)
 	return rally
 
+const WIN_PROB_EXPONENT := 3.0
+
 func _calc_win_prob(state: MatchState, home: TeamData, away: TeamData) -> float:
 	var hp := _avg_overall(home)
 	var ap := _avg_overall(away)
-	var total := hp + ap
-	var base_p := hp / total if total > 0.0 else 0.5
+	# 強さの差がはっきり勝敗に出るよう3乗で比べる（強さ1.1倍でラリー勝率 約57%）
+	var h3 := pow(hp, WIN_PROB_EXPONENT)
+	var a3 := pow(ap, WIN_PROB_EXPONENT)
+	var base_p := h3 / (h3 + a3) if h3 + a3 > 0.0 else 0.5
 	var serve_bonus := 0.03 if state.current_server_is_home else -0.03
 	return clampf(base_p + serve_bonus, 0.15, 0.85)
 

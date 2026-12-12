@@ -9,6 +9,8 @@ var _camp_events: Array = []
 var _dialogue: Dictionary = {}
 var _ui_strings: Dictionary = {}
 var _facility_data: Dictionary = {}
+var _shop_items: Array = []
+var _shop_staff: Array = []
 
 func _ready() -> void:
 	load_all()
@@ -23,6 +25,8 @@ func load_all() -> void:
 	_dialogue = _load_dict("res://data/text/dialogue_ja.json", "dialogue")
 	_ui_strings = _load_dict("res://data/text/ui_strings_ja.json", "strings")
 	_facility_data = _parse_json("res://data/shop/facilities.json")
+	_shop_items = _load_array("res://data/shop/items.json", "items")
+	_shop_staff = _load_array("res://data/shop/staff.json", "staff")
 	print("[DataLoader] Loaded. menus=%d events=%d" % [_practice_menus.size(), _fixed_events.size()])
 
 func get_practice_menus() -> Array:
@@ -42,6 +46,12 @@ func get_fixed_events() -> Array:
 
 func get_facility_data() -> Dictionary:
 	return _facility_data
+
+func get_shop_items() -> Array:
+	return _shop_items
+
+func get_shop_staff() -> Array:
+	return _shop_staff
 
 func get_camp_events() -> Array:
 	return _camp_events
