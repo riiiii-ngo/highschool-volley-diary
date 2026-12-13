@@ -33,7 +33,7 @@ const POSITION_NAMES := {
 # 伸びやすい能力は練習で×1.3、伸びにくい能力は×0.7。"all" は全能力。天才はスカウトでのみ出る
 const PERSONALITIES := {
 	"normal": ["普通", "", Color("#6b7c93"), 36, [], [], 0],
-	"hard_worker": ["努力家", "スタミナが減っても伸びが落ちにくい", Color("#2f80ed"), 11, ["technique", "receive", "stamina"], ["power", "spike"], 0],
+	"hard_worker": ["努力家", "練習で使うスタミナが2/3になる", Color("#2f80ed"), 11, ["technique", "receive", "stamina"], ["power", "spike"], 0],
 	"hasty": ["せっかち", "練習でスタミナを1.5倍使う", Color("#e8453c"), 11, ["speed", "spike", "serve"], ["technique", "toss", "receive"], 0],
 	"easygoing": ["のんびり", "スタミナの回復量が2倍", Color("#27ae60"), 11, ["stamina", "receive", "toss"], ["speed", "power"], 0],
 	"clutch": ["勝負強い", "試合での強さ+8%", Color("#f2994a"), 9, ["serve", "spike"], ["toss", "stamina"], 0],
@@ -83,6 +83,8 @@ const FIRST_NAMES := [
 @export var is_injured: bool = false
 ## 練習グループ（0始まり。-1 は未所属で、次に整理するとき人数の少ないグループへ入る）
 @export var practice_group: int = -1
+## 今週の練習を個別に休む（練習を実行すると解除される）
+@export var practice_rest: bool = false
 @export var injury_weeks_remaining: int = 0
 @export var stat_history: Array = []
 
@@ -150,7 +152,12 @@ func _param_list(keys: Array) -> String:
 	return "・".join(names)
 
 func practice_stamina_mult() -> float:
-	return 1.5 if personality == "hasty" else 1.0
+	match personality:
+		"hasty":
+			return 1.5
+		"hard_worker":
+			return 1.0 / 1.5
+	return 1.0
 
 func recovery_mult() -> float:
 	return 2.0 if personality == "easygoing" else 1.0
@@ -233,14 +240,11 @@ func apply_growth(params: Array, base_growth: float, efficiency: float) -> Dicti
 	var changes := {}
 	if params.is_empty():
 		return changes
-	var stamina_factor := stamina_ratio()
-	if personality == "hard_worker":
-		stamina_factor = maxf(stamina_factor, 0.6)
 	var multi_factor := 1.0 / sqrt(params.size())
 	for key: String in params:
 		var cur: int = get(key)
 		# 施設のレベルで能力ごとに効率が上がる（全施設最大で2倍）
-		var gain := base_growth * 500.0 * multi_factor * stamina_factor * efficiency * personality_growth_mult(key) * Facilities.param_mult(key)
+		var gain := base_growth * 500.0 * multi_factor * efficiency * personality_growth_mult(key) * Facilities.param_mult(key)
 		if is_strong_param(key):
 			gain *= 1.3
 		gain *= randf_range(0.8, 1.2)

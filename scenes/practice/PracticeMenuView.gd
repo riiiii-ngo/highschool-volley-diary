@@ -22,7 +22,8 @@ var _set_btn: Button
 var _members_box: VBoxContainer
 
 func _ready() -> void:
-	_slot = GameState.editing_practice_slot
+	GameState.ensure_practice_groups()
+	_slot = mini(GameState.editing_practice_slot, GameState.practice_slots.size() - 1)
 	_pending.assign(GameState.practice_slots)
 
 	var v := UITheme.screen(self, "練習メニュー", SceneManager.go_back)
@@ -163,13 +164,13 @@ func _build_cards() -> void:
 	for m in _all_menus():
 		_grid.add_child(_make_card(m))
 
-# ── メンバー（このグループで練習する選手） ─────────────────────────
+# ── 個別休憩（タップした選手は今週の練習を休んで回復する） ─────────────
 
 func _build_members() -> void:
 	UITheme.clear(_members_box)
-	var members := GameState.practice_group_members(_slot)
-	_members_box.add_child(UITheme.section("グループ%dのメンバー（%d人）" % [_slot + 1, members.size()], true))
-	var hint := UITheme.label("タップでこのグループに入れる / 外す（外した選手は他のグループへ）", 11, Color.WHITE)
+	var resting := GameState.player_team.roster.filter(func(p: PlayerData): return p.practice_rest).size()
+	_members_box.add_child(UITheme.section("個別に休憩（%d人）" % resting, true))
+	var hint := UITheme.label("選手をタップすると今週の練習を休んでスタミナを回復します（もう一度タップで解除）", 11, Color.WHITE)
 	hint.add_theme_color_override("font_outline_color", UITheme.INK)
 	hint.add_theme_constant_override("outline_size", 4)
 	hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
@@ -185,43 +186,51 @@ func _build_members() -> void:
 		grid.add_child(_member_button(p))
 
 func _member_button(p: PlayerData) -> Button:
-	var inside := p.practice_group == _slot
+	var resting := p.practice_rest
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 44)
+	btn.custom_minimum_size = Vector2(0, 52)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.focus_mode = Control.FOCUS_NONE
-	var bg := Color("#fff3d6") if inside else Color("#e3e8ee")
-	var border := UITheme.ORANGE if inside else Color("#b7bfca")
-	btn.add_theme_stylebox_override("normal", UITheme.box(bg, 8, border, 3 if inside else 1, 4))
-	btn.add_theme_stylebox_override("hover", UITheme.box(bg.darkened(0.03), 8, border, 3 if inside else 1, 4))
-	btn.add_theme_stylebox_override("pressed", UITheme.box(bg.darkened(0.08), 8, border, 3 if inside else 1, 4))
+	btn.disabled = p.is_injured
+	var bg := Color("#ffe3ee") if resting else Color.WHITE
+	var border := Color("#d6336c") if resting else Color("#b7bfca")
+	btn.add_theme_stylebox_override("normal", UITheme.box(bg, 8, border, 3 if resting else 1, 4))
+	btn.add_theme_stylebox_override("hover", UITheme.box(bg.darkened(0.03), 8, border, 3 if resting else 1, 4))
+	btn.add_theme_stylebox_override("pressed", UITheme.box(bg.darkened(0.08), 8, border, 3 if resting else 1, 4))
+	btn.add_theme_stylebox_override("disabled", UITheme.box(Color("#e3e8ee"), 8, Color("#b7bfca"), 1, 4))
 	btn.pressed.connect(_on_member_toggled.bind(p))
 	var hb := HBoxContainer.new()
 	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
 	hb.add_theme_constant_override("separation", 4)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(hb)
-	hb.add_child(UITheme.label("✔" if inside else "　", 14, UITheme.ORANGE))
 	var av := UITheme.avatar(p.position, 26)
 	av.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(av)
-	var name_lbl := UITheme.label("%s %d年" % [p.full_name, p.year], 12, UITheme.INK if inside else UITheme.MUTED)
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(col)
+	var name_lbl := UITheme.label("%s %d年" % [p.full_name, p.year], 12, UITheme.INK)
 	name_lbl.clip_text = true
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(name_lbl)
-	if not inside and p.practice_group >= 0:
+	col.add_child(name_lbl)
+	var st_lbl := UITheme.label("スタミナ %d/%d" % [p.current_stamina, p.stamina], 10, p.stamina_color().darkened(0.2))
+	st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(st_lbl)
+	if p.is_injured:
+		hb.add_child(UITheme.chip("負傷", Color("#e8453c"), Color.WHITE, 9))
+	elif resting:
+		hb.add_child(UITheme.chip("🌙休憩", Color("#d6336c"), Color.WHITE, 9))
+	else:
 		hb.add_child(UITheme.chip("G%d" % (p.practice_group + 1), UITheme.MUTED, Color.WHITE, 9))
 	return btn
 
 func _on_member_toggled(p: PlayerData) -> void:
-	if p.practice_group == _slot:
-		# 外す：次のグループへ回す（グループは最低2つあるので必ず移れる）
-		p.practice_group = (_slot + 1) % GameState.practice_slots.size()
-	else:
-		p.practice_group = _slot
-	_build_tabs()
+	p.practice_rest = not p.practice_rest
 	_build_members()
+
 
 func _unlocked(menu: Dictionary) -> bool:
 	var min_rep: int = menu.get("min_rep", 0)

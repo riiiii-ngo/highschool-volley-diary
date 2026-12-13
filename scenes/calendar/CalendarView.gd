@@ -413,7 +413,7 @@ func _make_slot_card(slot: int, menu: Dictionary) -> Button:
 	v.add_child(name_lbl)
 	var cost: int = menu.get("ap_cost", 0)
 	var st: int = menu.get("stamina_cost", 0)
-	var n_members := GameState.practice_group_members(slot).size()
+	var n_members := GameState.practice_group_members(slot).filter(func(p: PlayerData): return not p.practice_rest).size()
 	var cost_lbl := _label("👥%d人  AP%d  スタミナ%+d" % [n_members, cost, -st], 10, C_MUTED if n_members > 0 else Color("#c0304a"))
 	cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cost_lbl)
@@ -432,11 +432,18 @@ func _on_start_practice() -> void:
 	var menus: Array = []
 	var all_results: Array = []
 	var stamina_before := _total_stamina(team)
+	# 個別に休む選手は練習せず、休息メニューと同じだけスタミナを回復する
+	var rest_menu := _find_menu("rest")
+	var rest_gain: int = -int(rest_menu.get("stamina_cost", -30))
+	var resters: Array = team.roster.filter(func(p: PlayerData): return p.practice_rest)
+	for p: PlayerData in resters:
+		if not p.is_injured:
+			p.recover_stamina(rest_gain)
 	for i in GameState.practice_slots.size():
 		var id: String = GameState.practice_slots[i]
 		if id.is_empty():
 			continue
-		var members := GameState.practice_group_members(i)
+		var members := GameState.practice_group_members(i).filter(func(p: PlayerData): return not p.practice_rest)
 		if members.is_empty():
 			continue
 		var menu := _find_menu(id)
@@ -446,9 +453,11 @@ func _on_start_practice() -> void:
 		menus.append(menu)
 		var results: Array = res.get("results", [])
 		all_results.append_array(results)
+	for p: PlayerData in resters:
+		p.practice_rest = false
 	if menus.is_empty():
 		return
-	var active := maxi(1, team.get_active_players().size())
+	var active :=maxi(1, team.get_active_players().size())
 	var stamina_delta := roundi(float(_total_stamina(team) - stamina_before) / active)
 
 	_advance_after_popup = true

@@ -1,6 +1,7 @@
 extends Control
 
 func _ready() -> void:
+	GameState.ensure_practice_groups()
 	var team := GameState.player_team
 	var v := UITheme.screen(self, team.team_name, SceneManager.go_back)
 
@@ -123,7 +124,37 @@ func _make_player_card(p: PlayerData) -> Control:
 		grid.add_child(bar)
 
 	v.add_child(UITheme.stamina_gauge(p))
+
+	# 練習グループの設定（評判が強豪以上なら3グループまで）
+	var group_row := HBoxContainer.new()
+	group_row.add_theme_constant_override("separation", 4)
+	v.add_child(group_row)
+	_build_group_row(group_row, p)
 	return card
+
+func _build_group_row(row: HBoxContainer, p: PlayerData) -> void:
+	UITheme.clear(row)
+	row.add_child(UITheme.label("練習グループ", 11, UITheme.MUTED))
+	for g in GameState.practice_slots.size():
+		var on := p.practice_group == g
+		var btn := Button.new()
+		btn.text = "G%d" % (g + 1)
+		btn.custom_minimum_size = Vector2(0, 30)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 12)
+		var fg := Color.WHITE if on else UITheme.MUTED
+		for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+			btn.add_theme_color_override(c, fg)
+		var bg := UITheme.ORANGE if on else Color("#e3e8ee")
+		var border := UITheme.ORANGE if on else Color("#b7bfca")
+		btn.add_theme_stylebox_override("normal", UITheme.box(bg, 8, border, 2, 2))
+		btn.add_theme_stylebox_override("hover", UITheme.box(bg.darkened(0.03), 8, border, 2, 2))
+		btn.add_theme_stylebox_override("pressed", UITheme.box(bg.darkened(0.08), 8, border, 2, 2))
+		btn.pressed.connect(func():
+			p.practice_group = g
+			_build_group_row(row, p))
+		row.add_child(btn)
 
 func _on_player_detail(player_id: String) -> void:
 	GameState.selected_player_id = player_id

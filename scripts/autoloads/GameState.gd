@@ -107,6 +107,7 @@ func advance_week() -> void:
 	_update_phase()
 	weekly_action_points = player_team.training_budget
 	_growth_system.tick_week(player_team)
+	ensure_practice_groups()
 	generate_weekly_menus()
 	_check_weekly_events()
 	EventBus.week_advanced.emit(get_current_date())
@@ -189,10 +190,8 @@ func _start_school_year() -> void:
 		player_team.roster.append(p)
 		freshmen.append(p.full_name)
 	var walk_ins := maxi(0, MIN_FRESHMEN - player_team.pending_scouts.size())
-	# OH・MB が多めに来る
-	var positions: Array = ["OH", "OH", "MB", "MB", "OP", "Se", "Li"]
 	for i in walk_ins:
-		var p := PlayerData.generate(1, positions[randi() % positions.size()], BASE_STAT)
+		var p := PlayerData.generate(1, _lacking_position(), BASE_STAT)
 		player_team.roster.append(p)
 		freshmen.append(p.full_name)
 	player_team.pending_scouts.clear()
@@ -212,6 +211,31 @@ func _start_school_year() -> void:
 	ev.phase_tag = "recruitment"
 	ev.choices = [{"label": "はい", "action_id": "acknowledge", "consequence_preview": ""}]
 	pending_events.append(ev)
+
+# 部員数の目安（全体で18人）。一般入部では現在の部員を数えて、目安に対して最も足りないポジションが来る
+const POSITION_TARGET := {"OH": 5, "MB": 5, "OP": 3, "Se": 3, "Li": 2}
+
+func _lacking_position() -> String:
+	var counts := {}
+	for pos in POSITION_TARGET:
+		counts[pos] = 0
+	for p in player_team.roster:
+		if counts.has(p.position):
+			counts[p.position] += 1
+	var worst: Array[String] = []
+	var worst_gap := 0
+	for pos in POSITION_TARGET:
+		var gap: int = int(POSITION_TARGET[pos]) - int(counts[pos])
+		if gap > worst_gap:
+			worst_gap = gap
+			worst = [pos]
+		elif gap == worst_gap and gap > 0:
+			worst.append(pos)
+	if worst.is_empty():
+		# 目安を満たしているときは OH・MB が多めに来る
+		var positions: Array = ["OH", "OH", "MB", "MB", "OP", "Se", "Li"]
+		return positions[randi() % positions.size()]
+	return worst[randi() % worst.size()]
 
 func _update_phase() -> void:
 	if current_month == 4:
@@ -324,8 +348,9 @@ func load_game() -> bool:
 	training_plan = loaded.training_plan
 	active_bracket = loaded.active_bracket.duplicate(true)
 	last_match_recorded = loaded.last_match_recorded
-	if loaded.practice_slots.size() == 2:
+	if loaded.practice_slots.size() >= 2:
 		practice_slots.assign(loaded.practice_slots)
+	sync_practice_slot_count()
 	weekly_menu_ids.assign(loaded.weekly_menu_ids)
 	bonus_menu_id = loaded.bonus_menu_id
 	if weekly_menu_ids.is_empty():
@@ -336,8 +361,21 @@ func load_game() -> bool:
 
 # ── 練習グループ ───────────────────────────────────────────────────
 
+## 設定できるグループ数の上限（評判が強豪以上なら3、それ未満は2）
+func max_practice_groups() -> int:
+	return 3 if player_team.reputation() >= 2 else 2
+
+## 評判に合わせてグループ数を整える（増えたら未使用の枠を追加、減ったら末尾を削除）
+func sync_practice_slot_count() -> void:
+	var n := max_practice_groups()
+	while practice_slots.size() < n:
+		practice_slots.append("")
+	if practice_slots.size() > n:
+		practice_slots.resize(n)
+
 ## グループ未所属の選手（新入部員・スカウト加入など）を人数の少ないグループへ入れる
 func ensure_practice_groups() -> void:
+	sync_practice_slot_count()
 	var n := practice_slots.size()
 	var counts: Array[int] = []
 	counts.resize(n)
