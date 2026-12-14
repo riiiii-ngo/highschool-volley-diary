@@ -40,6 +40,9 @@ func play_round(bracket: Dictionary, opponent: TeamData) -> Dictionary:
 	state.away_team_id = opponent.school_id
 	state.is_player_team_home = true
 	state.best_of_sets = bracket.get("best_of_sets", 3)
+	# 全国大会（5セットマッチ）も、決勝以外は2セット先取（3セットマッチ）で行う
+	if state.best_of_sets >= 5 and round_idx < round_names.size() - 1:
+		state.best_of_sets = 3
 	state.current_server_is_home = true
 	state.tournament_id = bracket.get("tournament_id", "")
 	state.tournament_round = round_name
