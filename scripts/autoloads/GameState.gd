@@ -113,8 +113,28 @@ func advance_week() -> void:
 	EventBus.week_advanced.emit(get_current_date())
 
 # 予選を勝ち抜いて出場権を得たときだけ出られる大会
-## 毎年入部する新入生の最低人数（スカウト分を含む）
+## 毎年入部する新入生は 6〜8人（スカウト分を含む）。評判が高いほど多くなりやすい
 const MIN_FRESHMEN := 6
+const MAX_FRESHMEN := 8
+## 評判ごとの [6人, 7人, 8人] になる確率（合計100）
+const FRESHMEN_COUNT_WEIGHTS := [
+	[60, 30, 10],  # 弱小
+	[45, 35, 20],  # 普通
+	[30, 40, 30],  # 強豪
+	[15, 40, 45],  # 名門
+	[5, 35, 60],   # プロ養成校
+]
+## スカウトで確保できる人数。8人目をスカウトしたら誰かを諦める必要がある
+const MAX_SCOUTS := 7
+
+func roll_freshmen_count() -> int:
+	var weights: Array = FRESHMEN_COUNT_WEIGHTS[player_team.reputation()]
+	var roll := randf() * 100.0
+	for i in weights.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			return MIN_FRESHMEN + i
+	return MIN_FRESHMEN
 
 const QUALIFY_ONLY_TOURNAMENTS := ["interhi_nationals", "nationals"]
 
@@ -184,12 +204,19 @@ func _start_school_year() -> void:
 	for p in player_team.roster:
 		p.year += 1
 		p.current_stamina = p.stamina
-	# スカウトした選手が入部し、MIN_FRESHMEN 人に満たない分は一般入部で補う
+	# 念のため：諦めずに上限を超えている場合は、ランクの低い選手から外す
+	while player_team.pending_scouts.size() > MAX_SCOUTS:
+		var worst := 0
+		for i in player_team.pending_scouts.size():
+			if player_team.pending_scouts[i].scout_rank < player_team.pending_scouts[worst].scout_rank:
+				worst = i
+		player_team.pending_scouts.remove_at(worst)
+	# スカウトした選手が入部し、その年の新入生の人数（6〜8人）に満たない分は一般入部で補う
 	for p in player_team.pending_scouts:
 		p.year = 1
 		player_team.roster.append(p)
 		freshmen.append(p.full_name)
-	var walk_ins := maxi(0, MIN_FRESHMEN - player_team.pending_scouts.size())
+	var walk_ins := maxi(0, roll_freshmen_count() - player_team.pending_scouts.size())
 	for i in walk_ins:
 		var p := PlayerData.generate(1, _lacking_position(), BASE_STAT)
 		player_team.roster.append(p)
@@ -543,6 +570,9 @@ func tournament_coin_reward(tournament_id: String, round_index: int, round_count
 # prefer_position: "random" か "OH" などのポジション
 func scout_player(gold: bool, prefer_position: String) -> PlayerData:
 	var team := player_team
+	# 8人目を確保している間は、誰かを諦めるまで次のスカウトはできない
+	if team.pending_scouts.size() > MAX_SCOUTS:
+		return null
 	if gold:
 		if team.gold_scout_tickets <= 0:
 			return null
@@ -573,6 +603,10 @@ func scout_player(gold: bool, prefer_position: String) -> PlayerData:
 	p.scout_rank = rank + 1
 	team.pending_scouts.append(p)
 	return p
+
+## スカウト済みの選手を諦める（チケットは戻らない）
+func give_up_scout(p: PlayerData) -> void:
+	player_team.pending_scouts.erase(p)
 
 # 評判ごとのランク出現率（表示用）
 func scout_rank_weights() -> Array:

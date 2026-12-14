@@ -65,7 +65,7 @@ func _ready() -> void:
 	_gold_btn = UITheme.button("", "accent", 52, 15)
 	_gold_btn.pressed.connect(_on_scout.bind(true))
 	av.add_child(_gold_btn)
-	var how := UITheme.label("チケットは毎年4月に2枚。大会で2勝以上すると1枚、優勝すると金のチケットを1枚もらえます。", 11, UITheme.MUTED)
+	var how := UITheme.label("チケットは毎年4月に2枚。大会で2勝以上すると1枚、優勝すると金のチケットを1枚もらえます。\n新入部員は毎年6〜8人（評判が高いほど多くなりやすい）。スカウトは7人までで、8人目は誰かをあきらめる必要があります。", 11, UITheme.MUTED)
 	how.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	av.add_child(how)
 
@@ -101,19 +101,26 @@ func _refresh() -> void:
 		b.pressed.connect(_on_pick_position.bind(pos))
 		_pos_row.add_child(b)
 
+	var overflow := team.pending_scouts.size() > GameState.MAX_SCOUTS
 	_scout_btn.text = "🎫 スカウトチケットを使う（残%d）" % team.scout_tickets
-	_scout_btn.disabled = team.scout_tickets <= 0
+	_scout_btn.disabled = team.scout_tickets <= 0 or overflow
 	_gold_btn.text = "🥇 金のチケット：必ず天才（残%d）" % team.gold_scout_tickets
-	_gold_btn.disabled = team.gold_scout_tickets <= 0
+	_gold_btn.disabled = team.gold_scout_tickets <= 0 or overflow
 
 	UITheme.clear(_pending)
 	(_pending_title.get_child(0).get_child(0) as Label).text = "来年度入部予定（%d人）" % team.pending_scouts.size()
 	if team.pending_scouts.is_empty():
 		_pending.add_child(UITheme.label("まだスカウトした選手はいません", 12, Color.WHITE))
+	if overflow:
+		var warn := UITheme.label("スカウトは%d人まで。入部をあきらめる選手を1人選んでください。" % GameState.MAX_SCOUTS, 12, Color("#ffd34d"))
+		warn.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		warn.add_theme_color_override("font_outline_color", UITheme.INK)
+		warn.add_theme_constant_override("outline_size", 4)
+		_pending.add_child(warn)
 	for p in team.pending_scouts:
-		_pending.add_child(_player_card(p))
+		_pending.add_child(_player_card(p, overflow))
 
-func _player_card(p: PlayerData) -> Control:
+func _player_card(p: PlayerData, can_give_up: bool = false) -> Control:
 	var card := UITheme.card(8, Color.WHITE, Color("#c9a227") if p.personality == "genius" else UITheme.LINE, 2)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
@@ -130,6 +137,11 @@ func _player_card(p: PlayerData) -> Control:
 	head.add_child(UITheme.chip(UITheme.stars(p.scout_rank), _rank_color(p.scout_rank), Color.WHITE, 10))
 	head.add_child(UITheme.chip(p.personality_name(), p.personality_color(), Color.WHITE, 10))
 	info.add_child(_grade_flow(p))
+	if can_give_up:
+		var give := UITheme.button("あきらめる", "secondary", 34, 12)
+		give.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		give.pressed.connect(_on_give_up.bind(p))
+		hb.add_child(give)
 	return card
 
 func _grade_flow(p: PlayerData) -> HFlowContainer:
@@ -147,6 +159,10 @@ func _grade_flow(p: PlayerData) -> HFlowContainer:
 
 func _on_pick_position(pos: String) -> void:
 	_prefer = pos
+	_refresh()
+
+func _on_give_up(p: PlayerData) -> void:
+	GameState.give_up_scout(p)
 	_refresh()
 
 func _on_scout(gold: bool) -> void:
