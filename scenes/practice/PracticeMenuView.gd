@@ -181,11 +181,20 @@ func _build_members() -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	_members_box.add_child(grid)
 	var roster: Array = GameState.player_team.roster.duplicate()
-	roster.sort_custom(func(a: PlayerData, b: PlayerData): return a.year > b.year if a.year != b.year else a.position < b.position)
+	# スタメン（先発6人とリベロ）を先頭に、そのあとは学年の高い順
+	var team := GameState.player_team
+	var is_starter := func(p: PlayerData) -> bool:
+		return p.player_id in team.starting_rotation or p.player_id == team.libero_id
+	roster.sort_custom(func(a: PlayerData, b: PlayerData):
+		var sa: bool = is_starter.call(a)
+		var sb: bool = is_starter.call(b)
+		if sa != sb:
+			return sa
+		return a.year > b.year if a.year != b.year else a.position < b.position)
 	for p: PlayerData in roster:
-		grid.add_child(_member_button(p))
+		grid.add_child(_member_button(p, is_starter.call(p)))
 
-func _member_button(p: PlayerData) -> Button:
+func _member_button(p: PlayerData, starter: bool = false) -> Button:
 	var resting := p.practice_rest
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(0, 52)
@@ -212,10 +221,11 @@ func _member_button(p: PlayerData) -> Button:
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(col)
-	var name_lbl := UITheme.label("%s %d年" % [p.full_name, p.year], 12, UITheme.INK)
+	var name_lbl := UITheme.label("%s%s %d年" % ["★" if starter else "", p.full_name, p.year], 12, UITheme.INK)
 	name_lbl.clip_text = true
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(name_lbl)
+
 	var st_lbl := UITheme.label("スタミナ %d/%d" % [p.current_stamina, p.stamina], 10, p.stamina_color().darkened(0.2))
 	st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(st_lbl)
