@@ -26,7 +26,8 @@ const ROTATION_POS := ["Se", "OH", "MB", "OP", "OH", "MB"]
 @export var rep_points: int = 0
 @export var coins: int = 0  # 大会の試合に勝つともらえるお金（アイテム購入用）
 @export var facility_levels: Dictionary = {}  # 施設ID → レベル（ショップで強化）
-@export var staff: Array[String] = []  # 雇ったスタッフのID
+@export var staff: Array[String] = []  # 雇ったことのあるスタッフのID（旧セーブ用。人数は staff_levels）
+@export var staff_levels: Dictionary = {}  # スタッフID → 人数（レベル）
 @export var practice_boost: float = 0.0  # アイテムによる練習の伸びの上乗せ（0.15 = +15%）
 @export var practice_boost_weeks: int = 0  # その残り週数
 @export var scout_tickets: int = 2

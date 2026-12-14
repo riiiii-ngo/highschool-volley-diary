@@ -1,11 +1,44 @@
 {
-  "_schema": "staff_v1",
-  "_version": 1,
-  "_note": "一度雇うとずっと効果が続く。各スタッフ1人まで",
+  "_schema": "staff_v2",
+  "_version": 2,
+  "_note": "スタッフは人数（レベル）を増やすほど効果が増える。効果 = value_per_level × 人数。levels は1人目・2人目…の雇用費用と必要な評判。fmt は効果の表示（scale 倍して %d に入れる）",
   "staff": [
-    { "id": "trainer",      "name": "トレーナー",       "icon": "💪", "cost": 4000, "min_rep": 2, "effect": "practice_ap",      "value": 1,    "desc": "練習を支える。毎週の行動力（AP） +1" },
-    { "id": "nutritionist", "name": "栄養士",           "icon": "🥗", "cost": 1500, "min_rep": 0, "effect": "practice_stamina", "value": 0.2,  "desc": "食事を管理。練習で減るスタミナ -20%" },
-    { "id": "scouter",      "name": "スカウトマン",     "icon": "🕵", "cost": 2500, "min_rep": 1, "effect": "yearly_scout",     "value": 1,    "desc": "有望な中学生を探す。毎年4月のスカウトチケット +1" },
-    { "id": "coach",        "name": "戦術コーチ",       "icon": "📋", "cost": 3000, "min_rep": 1, "effect": "practice_all",     "value": 0.10, "desc": "練習を指導。すべての練習の伸び +10%" }
+    {
+      "id": "trainer", "name": "トレーナー", "icon": "💪", "effect": "practice_ap", "value_per_level": 1,
+      "fmt": "毎週のAP +%d", "scale": 1, "desc": "練習メニューの管理を手伝う。人数が増えるほど、毎週使えるAPが増える",
+      "levels": [
+        { "cost": 4000,  "min_rep": 2 },
+        { "cost": 6000,  "min_rep": 2 },
+        { "cost": 9000,  "min_rep": 3 },
+        { "cost": 13000, "min_rep": 4 }
+      ]
+    },
+    {
+      "id": "nutritionist", "name": "栄養士", "icon": "🥗", "effect": "practice_stamina", "value_per_level": 0.1,
+      "fmt": "練習のスタミナ -%d%%", "scale": 100, "desc": "食事を管理する。人数が増えるほど、練習で減るスタミナが少なくなる",
+      "levels": [
+        { "cost": 1500, "min_rep": 0 },
+        { "cost": 4000, "min_rep": 1 }
+      ]
+    },
+    {
+      "id": "scouter", "name": "スカウトマン", "icon": "🕵", "effect": "yearly_scout", "value_per_level": 1,
+      "fmt": "毎年のチケット +%d枚", "scale": 1, "desc": "有望な中学生を探す。人数が増えるほど、毎年もらえるスカウトチケットが増える",
+      "levels": [
+        { "cost": 2500, "min_rep": 1 },
+        { "cost": 5000, "min_rep": 2 },
+        { "cost": 9000, "min_rep": 3 }
+      ]
+    },
+    {
+      "id": "coach", "name": "戦術コーチ", "icon": "📋", "effect": "practice_all", "value_per_level": 0.10,
+      "fmt": "全練習の伸び +%d%%", "scale": 100, "desc": "練習を指導する。人数が増えるほど、すべての練習の伸びが大きくなる",
+      "levels": [
+        { "cost": 3000,  "min_rep": 1 },
+        { "cost": 5000,  "min_rep": 2 },
+        { "cost": 8000,  "min_rep": 2 },
+        { "cost": 12000, "min_rep": 3 }
+      ]
+    }
   ]
 }

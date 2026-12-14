@@ -74,9 +74,9 @@ func _rebuild() -> void:
 			for it in Facilities.items():
 				_list.add_child(_shop_card(it, false))
 		"staff":
-			_info.text = "スタッフは一度雇うと、ずっと効果が続きます。"
+			_info.text = "スタッフは人数を増やすほど効果が大きくなります。一度雇うと、ずっと続きます。"
 			for st in Facilities.staff():
-				_list.add_child(_shop_card(st, team.staff.has(st.get("id", ""))))
+				_list.add_child(_staff_card(st))
 
 func _on_tab(tab: String) -> void:
 	_tab = tab
@@ -127,6 +127,79 @@ func _on_buy(id: String, is_staff: bool) -> void:
 	var ok := GameState.hire_staff(id) if is_staff else GameState.buy_item(id)
 	if ok:
 		_rebuild()
+
+## スタッフのカード（施設と同じレベル制。レベル＝人数）
+func _staff_card(s: Dictionary) -> Control:
+	var team := GameState.player_team
+	var id: String = s.get("id", "")
+	var lv := Facilities.staff_level(id)
+	var max_lv := Facilities.staff_max_level(s)
+	var is_max := lv >= max_lv
+	var fmt: String = s.get("fmt", "%d")
+	var scale: float = float(s.get("scale", 1))
+
+	var card := UITheme.card(10, Color("#fff3d6") if is_max else UITheme.PAPER, Color("#c9a227") if is_max else UITheme.INK, 3 if is_max else 2)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	card.add_child(hb)
+	var icon := UITheme.label(s.get("icon", "🧑"), 28, UITheme.INK)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(icon)
+
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 3)
+	hb.add_child(mid)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	mid.add_child(name_row)
+	name_row.add_child(UITheme.label(s.get("name", ""), 15, UITheme.INK))
+	name_row.add_child(UITheme.chip("%d人 / %d人" % [lv, max_lv], UITheme.ORANGE if lv > 0 else UITheme.MUTED, Color.WHITE, 10))
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 3)
+	mid.add_child(pips)
+	for i in max_lv:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(22, 6)
+		pip.color = UITheme.ORANGE if i < lv else Color("#dfe6ee")
+		pips.add_child(pip)
+	var desc := UITheme.label(s.get("desc", ""), 11, UITheme.MUTED)
+	desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	mid.add_child(desc)
+	# 今の効果（次の1人を雇ったときの効果）
+	# 「毎週のAP +2 → +3」の形（符号と単位は fmt から取る）
+	var parts := fmt.split("%d")
+	var head: String = parts[0]
+	var tail: String = parts[1] if parts.size() > 1 else ""
+	var sign := head.substr(head.length() - 1)
+	var now_text: String = fmt % roundi(Facilities.staff_effect_value(s, lv) * scale)
+	if not is_max:
+		now_text += " → %s%d%s" % [sign, roundi(Facilities.staff_effect_value(s, lv + 1) * scale), tail]
+	var eff := UITheme.chip(now_text, UITheme.ORANGE if lv > 0 else UITheme.MUTED, Color.WHITE, 10)
+	eff.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	mid.add_child(eff)
+
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(84, 52)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if is_max:
+		btn.text = "最大"
+		UITheme.style_button(btn, "secondary", 13)
+		btn.disabled = true
+	else:
+		var cost := Facilities.staff_next_cost(s)
+		var min_rep := Facilities.staff_next_min_rep(s)
+		if team.reputation() < min_rep:
+			btn.text = "🔒 評判\n「%s」" % TeamData.REPUTATION_NAMES[min_rep]
+			UITheme.style_button(btn, "secondary", 11)
+			btn.disabled = true
+		else:
+			btn.text = "🪙 %d\n%s" % [cost, "雇う" if lv == 0 else "増員"]
+			UITheme.style_button(btn, "primary", 13)
+			btn.disabled = team.coins < cost
+			btn.pressed.connect(_on_buy.bind(id, true))
+	hb.add_child(btn)
+	return card
 
 func _facility_card(f: Dictionary) -> Control:
 	var team := GameState.player_team

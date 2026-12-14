@@ -491,18 +491,20 @@ func buy_item(id: String) -> bool:
 	save_game()
 	return true
 
-## スタッフを雇う。雇用済み・コイン不足・評判不足なら false
+## スタッフを1人増やす。最大人数・コイン不足・評判不足なら false
 func hire_staff(id: String) -> bool:
 	var s := Facilities.find_staff(id)
-	if s.is_empty() or id in player_team.staff:
+	if s.is_empty():
 		return false
-	var cost: int = s.get("cost", 0)
-	if player_team.coins < cost or player_team.reputation() < int(s.get("min_rep", 0)):
+	var cost := Facilities.staff_next_cost(s)
+	if cost < 0 or player_team.coins < cost or player_team.reputation() < Facilities.staff_next_min_rep(s):
 		return false
 	player_team.coins -= cost
-	player_team.staff.append(id)
+	player_team.staff_levels[id] = Facilities.staff_level(id) + 1
+	if not id in player_team.staff:
+		player_team.staff.append(id)
 	if s.get("effect", "") == "practice_ap":
-		weekly_action_points += int(s.get("value", 0))
+		weekly_action_points += int(s.get("value_per_level", 0))
 	save_game()
 	return true
 

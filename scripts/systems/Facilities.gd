@@ -67,13 +67,37 @@ static func find_staff(id: String) -> Dictionary:
 			return s
 	return {}
 
+## スタッフの人数（レベル）。旧セーブで雇っていたスタッフは1人として数える
+static func staff_level(id: String) -> int:
+	var team := GameState.player_team
+	if team == null:
+		return 0
+	if team.staff_levels.has(id):
+		return int(team.staff_levels[id])
+	return 1 if id in team.staff else 0
+
+static func staff_max_level(s: Dictionary) -> int:
+	return (s.get("levels", []) as Array).size()
+
+## 次の1人を雇う費用（最大人数なら -1）
+static func staff_next_cost(s: Dictionary) -> int:
+	var lv := staff_level(s.get("id", ""))
+	var levels: Array = s.get("levels", [])
+	return int((levels[lv] as Dictionary).get("cost", 0)) if lv < levels.size() else -1
+
+static func staff_next_min_rep(s: Dictionary) -> int:
+	var lv := staff_level(s.get("id", ""))
+	var levels: Array = s.get("levels", [])
+	return int((levels[lv] as Dictionary).get("min_rep", 0)) if lv < levels.size() else 0
+
+## 人数 lv のときの効果の値
+static func staff_effect_value(s: Dictionary, lv: int) -> float:
+	return float(s.get("value_per_level", 0.0)) * lv
+
 ## 雇っているスタッフの、ある効果の値の合計
 static func staff_value(effect: String) -> float:
-	var team := GameState.player_team
 	var total := 0.0
-	if team == null:
-		return total
 	for s in staff():
-		if s.get("effect", "") == effect and s.get("id", "") in team.staff:
-			total += float(s.get("value", 0.0))
+		if s.get("effect", "") == effect:
+			total += staff_effect_value(s, staff_level(s.get("id", "")))
 	return total
