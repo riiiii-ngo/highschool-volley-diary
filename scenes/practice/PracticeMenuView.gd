@@ -118,7 +118,7 @@ func _build_tabs() -> void:
 		vb.add_theme_constant_override("separation", 0)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(vb)
-		var head := UITheme.label("グループ%d  👥%d人" % [i + 1, GameState.practice_group_members(i).size()], 11, UITheme.MUTED)
+		var head := UITheme.label(("G%d 👥%d人" if _pending.size() >= 3 else "グループ%d  👥%d人") % [i + 1, GameState.practice_group_members(i).size()], 11, UITheme.MUTED)
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(head)

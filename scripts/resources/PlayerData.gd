@@ -203,18 +203,21 @@ func stamina_color() -> Color:
 		return Color("#e8453c")
 	return Color("#9b51e0")
 
+# ポジション別の重み付き平均（スタミナ・性格の補正なし。編成画面の比較用）
+func position_score() -> float:
+	match position:
+		"OH": return (spike * 2 + power + serve + receive) / 5.0
+		"MB": return (spike * 2 + block * 2 + speed) / 5.0
+		"OP": return (spike * 2 + serve + receive + power) / 5.0
+		"Se": return (toss * 2 + technique * 2 + receive) / 5.0
+		"Li": return (receive * 3 + technique + speed) / 5.0
+	return float(get_overall())
+
 # 試合での強さ（ポジション別の重み付き平均。スタミナ不足で低下）
 func combat_score() -> float:
 	var r := stamina_ratio()
 	var mod := 0.6 if r < 0.1 else (0.8 if r < 0.3 else 1.0)
-	var score := 0.0
-	match position:
-		"OH": score = (spike * 2 + power + serve + receive) / 5.0
-		"MB": score = (spike * 2 + block * 2 + speed) / 5.0
-		"OP": score = (spike * 2 + serve + receive + power) / 5.0
-		"Se": score = (toss * 2 + technique * 2 + receive) / 5.0
-		"Li": score = (receive * 3 + technique + speed) / 5.0
-		_: score = get_overall()
+	var score := position_score()
 	if personality == "clutch":
 		mod *= 1.08
 	elif personality == "moody":

@@ -111,7 +111,7 @@ func _ready() -> void:
 	_set_drop_target(_bench_scroll, -1)
 	bv.add_child(_bench_scroll)
 	_bench_grid = GridContainer.new()
-	_bench_grid.columns = 4
+	_bench_grid.columns = 3
 	_bench_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bench_grid.add_theme_constant_override("h_separation", 5)
 	_bench_grid.add_theme_constant_override("v_separation", 5)
@@ -168,12 +168,48 @@ func _build() -> void:
 	lib_info.add_child(lib_note)
 	_libero_row.add_child(_slot_button(LIBERO))
 
-	for p in GameState.player_team.roster:
-		if p.player_id in _lineup:
-			continue
+	# ベンチはポジション順、同じポジションなら総合が高い順に並べる
+	var bench: Array = GameState.player_team.roster.filter(func(p: PlayerData): return not p.player_id in _lineup)
+	var pos_order := ["Se", "OH", "MB", "OP", "Li"]
+	bench.sort_custom(func(a: PlayerData, b: PlayerData):
+		if a.position != b.position:
+			return pos_order.find(a.position) < pos_order.find(b.position)
+		return a.get_overall() > b.get_overall())
+	for p: PlayerData in bench:
 		_bench_grid.add_child(_bench_token(p))
 
 	_apply()
+
+## 総合値（全能力の平均）を数値とランクで示す
+func _strength_row(p: PlayerData, font_size: int) -> HBoxContainer:
+	var score := float(p.get_overall())
+	var letter := UITheme.grade_letter(score)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 3)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var val := UITheme.label(str(roundi(score)), font_size, UITheme.grade_color(letter).darkened(0.25))
+	val.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(val)
+	var g := UITheme.grade_chip(score, 9)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(g)
+	return hb
+
+## 9能力を3×3で全部見せる（得意能力は濃い字）
+func _param_grid(p: PlayerData) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 0)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for s in UITheme.STAT_DEFS:
+		var val: int = p.get(s[0])
+		var col: Color = (s[3] as Color).darkened(0.25) if p.is_strong_param(s[0]) else UITheme.MUTED
+		var l := UITheme.label("%s%d" % [s[2], val], 9, col)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.add_child(l)
+	return grid
 
 func _slot_button(i: int) -> Button:
 	var pid: String = _lineup[i]
@@ -182,7 +218,7 @@ func _slot_button(i: int) -> Button:
 		p = GameState.player_team.get_player_by_id(pid)
 
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 84)
+	btn.custom_minimum_size = Vector2(0, 94)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var kind := "accent" if _selected_slot == i else "secondary"
 	UITheme.style_button(btn, kind, 12)
@@ -212,8 +248,8 @@ func _slot_button(i: int) -> Button:
 		var no := UITheme.label(SLOT_LABELS[i], 11, UITheme.MUTED)
 		no.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_child(no)
-	head.add_child(UITheme.chip(slot_pos, UITheme.POS_COLOR.get(slot_pos, UITheme.MUTED), Color.WHITE, 10))
 	if p == null:
+		head.add_child(UITheme.chip(slot_pos, UITheme.POS_COLOR.get(slot_pos, UITheme.MUTED), Color.WHITE, 10))
 		var ghost := UITheme.avatar(slot_pos, 30)
 		ghost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		ghost.modulate = Color(1, 1, 1, 0.3)
@@ -224,20 +260,23 @@ func _slot_button(i: int) -> Button:
 		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(hint)
 	else:
-		var av := UITheme.avatar(p.position, 30)
-		av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		# ポジションの丸は小さく端に置き、能力を全部見せる
+		var av := UITheme.avatar(p.position, 22)
 		av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(av)
+		head.add_child(av)
 		var n := UITheme.label(p.nickname, 12, UITheme.INK)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.clip_text = true
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(n)
+		head.add_child(n)
+		vb.add_child(_strength_row(p, 14))
+		vb.add_child(_param_grid(p))
 	return btn
 
 func _bench_token(p: PlayerData) -> Button:
 	var selected := _selected_pid == p.player_id
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(0, 84)
+	btn.custom_minimum_size = Vector2(0, 90)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UITheme.style_button(btn, "accent" if selected else "secondary", 11)
 	btn.set_meta("drag_item", true)
@@ -250,19 +289,20 @@ func _bench_token(p: PlayerData) -> Button:
 	vb.add_theme_constant_override("separation", 1)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(vb)
-	var av := UITheme.avatar(p.position, 34)
-	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 3)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(head)
+	var av := UITheme.avatar(p.position, 22)
 	av.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(av)
+	head.add_child(av)
 	var n := UITheme.label(p.nickname, 11, UITheme.INK)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.clip_text = true
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(n)
-	var o := UITheme.label("総合%d %s" % [p.get_overall(), UITheme.grade_letter(p.get_overall())], 9, UITheme.MUTED)
-	o.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	o.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(o)
+	head.add_child(n)
+	vb.add_child(_strength_row(p, 14))
+	vb.add_child(_param_grid(p))
 	return btn
 
 # ── ドラッグ＆ドロップ ─────────────────────────────────────────────

@@ -105,7 +105,7 @@ func advance_week() -> void:
 			current_year += 1
 			_start_school_year()
 	_update_phase()
-	weekly_action_points = player_team.training_budget
+	weekly_action_points = max_action_points()
 	_growth_system.tick_week(player_team)
 	ensure_practice_groups()
 	generate_weekly_menus()
@@ -361,6 +361,10 @@ func load_game() -> bool:
 
 # ── 練習グループ ───────────────────────────────────────────────────
 
+## 毎週のAPの上限（基本値＋トレーナー）
+func max_action_points() -> int:
+	return player_team.training_budget + int(Facilities.staff_value("practice_ap"))
+
 ## 設定できるグループ数の上限（評判が強豪以上なら3、それ未満は2）
 func max_practice_groups() -> int:
 	return 3 if player_team.reputation() >= 2 else 2
@@ -466,6 +470,8 @@ func hire_staff(id: String) -> bool:
 		return false
 	player_team.coins -= cost
 	player_team.staff.append(id)
+	if s.get("effect", "") == "practice_ap":
+		weekly_action_points += int(s.get("value", 0))
 	save_game()
 	return true
 

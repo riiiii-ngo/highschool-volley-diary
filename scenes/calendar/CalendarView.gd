@@ -287,7 +287,7 @@ func _refresh() -> void:
 	_phase_lbl.text = PHASE_JP.get(phase, phase)
 	var phase_col: Color = PHASE_COLOR.get(phase, C_MUTED)
 	_phase_chip.add_theme_stylebox_override("panel", _chip_box(phase_col))
-	_ap_lbl.text = "⚡ AP %d/%d" % [GameState.weekly_action_points, team.training_budget]
+	_ap_lbl.text = "⚡ AP %d/%d" % [GameState.weekly_action_points, GameState.max_action_points()]
 	_coin_lbl.text = "🪙 %d" % team.coins
 	(_rep_chip.get_child(0) as Label).text = team.reputation_name()
 	_rep_chip.add_theme_stylebox_override("panel", _chip_box(team.reputation_color()))
@@ -362,10 +362,11 @@ func _rebuild_practice_row(has_tournament: bool, t_name: String) -> void:
 	_ap_use_lbl.add_theme_color_override("font_color", Color("#c0304a") if over else C_INK)
 
 	var start := Button.new()
+	var compact := GameState.practice_slots.size() >= 3
 	start.text = "練習\n開始"
-	start.custom_minimum_size = Vector2(92, 0)
+	start.custom_minimum_size = Vector2(64 if compact else 92, 0)
 	start.focus_mode = Control.FOCUS_NONE
-	start.add_theme_font_size_override("font_size", 19)
+	start.add_theme_font_size_override("font_size", 16 if compact else 19)
 	start.add_theme_stylebox_override("normal", _box(Color("#f0553a"), 10, Color("#a8321c"), 3, 4))
 	start.add_theme_stylebox_override("hover", _box(Color("#ff6a4d"), 10, Color("#a8321c"), 3, 4))
 	start.add_theme_stylebox_override("pressed", _box(Color("#cc3f27"), 10, Color("#a8321c"), 3, 4))
@@ -410,11 +411,15 @@ func _make_slot_card(slot: int, menu: Dictionary) -> Button:
 	var name_lbl := _label(("★" if is_bonus else "") + str(menu.get("name", "")), 13, Color("#b8860b") if is_bonus else C_INK)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	if GameState.practice_slots.size() >= 3:
+		name_lbl.add_theme_font_size_override("font_size", 11)
 	v.add_child(name_lbl)
 	var cost: int = menu.get("ap_cost", 0)
 	var st: int = menu.get("stamina_cost", 0)
 	var n_members := GameState.practice_group_members(slot).filter(func(p: PlayerData): return not p.practice_rest).size()
-	var cost_lbl := _label("👥%d人  AP%d  スタミナ%+d" % [n_members, cost, -st], 10, C_MUTED if n_members > 0 else Color("#c0304a"))
+	var compact := GameState.practice_slots.size() >= 3
+	var cost_text := "👥%d人\nAP%d  スタ%+d" % [n_members, cost, -st] if compact else "👥%d人  AP%d  スタミナ%+d" % [n_members, cost, -st]
+	var cost_lbl := _label(cost_text, 10, C_MUTED if n_members > 0 else Color("#c0304a"))
 	cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(cost_lbl)
 	return btn
