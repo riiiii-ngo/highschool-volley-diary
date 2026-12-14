@@ -2,12 +2,17 @@ extends ScrollContainer
 
 # 指（マウス）のドラッグで縦スクロールする ScrollContainer。
 # ボタンの上から始めたドラッグでもスクロールし、その場合ボタンの押下は取り消す。
-# meta "drag_item" を持つ子の上から始めたドラッグは無視する（ドラッグ＆ドロップ用）。
+# meta "drag_item" を持つ子（ドラッグ＆ドロップ用）の上では、押している時間で判断する：
+#   すぐ動かした → スクロール / HOLD_MS 以上押してから動かした → その子のドラッグ＆ドロップ
 
 const THRESHOLD := 10.0
+## 長押しとみなす時間（ミリ秒）。これ以上押してから動かすとドラッグ＆ドロップになる
+const HOLD_MS := 250
 const DECAY := 0.003
 
 var _tracking := false
+var _on_item := false
+var _press_ms := 0
 var _dragging := false
 var _start := Vector2.ZERO
 var _start_scroll := 0.0
@@ -26,7 +31,9 @@ func _input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.pressed:
 			_velocity = 0.0
-			if get_global_rect().has_point(mb.position) and _is_on_top() and _find_drag_item(self, mb.position) == null:
+			if get_global_rect().has_point(mb.position) and _is_on_top():
+				_on_item = _find_drag_item(self, mb.position) != null
+				_press_ms = Time.get_ticks_msec()
 				_tracking = true
 				_dragging = false
 				_start = mb.position
@@ -42,6 +49,10 @@ func _input(event: InputEvent) -> void:
 					_velocity = 0.0
 	elif event is InputEventMouseMotion and _tracking:
 		var pos := (event as InputEventMouseMotion).position
+		if not _dragging and _on_item and pos.distance_to(_start) > THRESHOLD and Time.get_ticks_msec() - _press_ms >= HOLD_MS:
+			# 長押ししてから動かした：スクロールせず、ドラッグ＆ドロップに任せる
+			_tracking = false
+			return
 		if not _dragging and pos.distance_to(_start) > THRESHOLD and absf(pos.y - _start.y) >= absf(pos.x - _start.x):
 			_dragging = true
 			_cancel_press(self, _start)

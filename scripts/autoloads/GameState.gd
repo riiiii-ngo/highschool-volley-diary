@@ -142,6 +142,10 @@ func _check_weekly_events() -> void:
 	var events := DataLoader.get_fixed_events()
 	for ev_data in events:
 		if ev_data.get("month") == current_month and ev_data.get("week") == current_week:
+			# 出場権が必要な大会の準備イベントは、出場する場合だけ表示する
+			var need_qualified: String = ev_data.get("requires_qualified", "")
+			if not need_qualified.is_empty() and qualified_tournament_id != need_qualified:
+				continue
 			var is_tournament: bool = ev_data.get("is_tournament", false)
 			if is_tournament:
 				var tid: String = ev_data.get("tournament_id", "")

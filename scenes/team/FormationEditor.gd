@@ -281,6 +281,9 @@ func _bench_token(p: PlayerData) -> Button:
 	UITheme.style_button(btn, "accent" if selected else "secondary", 11)
 	btn.set_meta("drag_item", true)
 	btn.pressed.connect(_on_token_pressed.bind(p.player_id))
+	# 長押しするとドラッグできる合図（少し明るくなる）。すぐ動かすとリストがスクロールする
+	btn.button_down.connect(_arm_hold.bind(btn))
+	btn.button_up.connect(func(): btn.modulate = Color.WHITE)
 	btn.set_drag_forwarding(_drag_data.bind(p.player_id, -1), _can_drop.bind(-1), _drop.bind(-1))
 
 	var vb := VBoxContainer.new()
@@ -306,6 +309,11 @@ func _bench_token(p: PlayerData) -> Button:
 	return btn
 
 # ── ドラッグ＆ドロップ ─────────────────────────────────────────────
+
+func _arm_hold(btn: Button) -> void:
+	await get_tree().create_timer(UITheme.DRAG_SCROLL.HOLD_MS / 1000.0).timeout
+	if is_instance_valid(btn) and btn.button_pressed:
+		btn.modulate = Color(1.0, 1.0, 0.8)
 
 func _set_drop_target(c: Control, slot: int) -> void:
 	c.set_drag_forwarding(Callable(), _can_drop.bind(slot), _drop.bind(slot))

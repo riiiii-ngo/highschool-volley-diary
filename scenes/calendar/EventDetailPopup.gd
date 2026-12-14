@@ -151,8 +151,8 @@ func _apply_outcome(action_id: String) -> String:
 		"camp_practice":
 			GameState.weekly_action_points += 2
 			return "AP +2"
-		"enter_interhi", "enter_qualifier":
-			return "エントリー完了"
+		"prepare_tournament":
+			return "準備万端！来週の大会に備えよう"
 		"review_positive":
 			for p in team.get_active_players():
 				p.recover_stamina(p.stamina)

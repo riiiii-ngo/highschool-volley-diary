@@ -52,16 +52,16 @@
     {
       "event_id": "evt_interhi_entry",
       "event_type": "FIXED",
-      "title": "インターハイ エントリー締切",
-      "description": "来週から県大会（インターハイ予選）。出場選手を最終確認しよう。",
+      "title": "県大会の準備",
+      "description": "来週は県大会（インターハイ予選）。準備をしっかり整えよう。出場選手も最終確認しておこう。",
       "month": 5,
       "week": 4,
       "phase_tag": "interhi",
       "choices": [
         {
-          "label": "エントリーする",
-          "action_id": "enter_interhi",
-          "consequence_preview": "県大会に出場"
+          "label": "準備する",
+          "action_id": "prepare_tournament",
+          "consequence_preview": "来週の県大会に備える"
         }
       ]
     },
@@ -87,6 +87,23 @@
       "phase_tag": "summer_camp",
       "is_tournament": true,
       "tournament_id": "interhi_nationals"
+    },
+    {
+      "event_id": "evt_interhi_nationals_prep",
+      "event_type": "FIXED",
+      "title": "インターハイの準備",
+      "description": "来週はいよいよインターハイ。県大会を勝ち抜いた力を全国で見せよう。準備をしっかり整えよう。",
+      "month": 7,
+      "week": 4,
+      "phase_tag": "summer_camp",
+      "requires_qualified": "interhi_nationals",
+      "choices": [
+        {
+          "label": "準備する",
+          "action_id": "prepare_tournament",
+          "consequence_preview": "来週のインターハイに備える"
+        }
+      ]
     },
     {
       "event_id": "evt_summer_camp_start",
@@ -138,16 +155,16 @@
     {
       "event_id": "evt_qualifier_entry",
       "event_type": "FIXED",
-      "title": "春高バレー 予選エントリー",
-      "description": "目標の春高バレーに向けた予選が始まる。選手の状態を整えよう。",
+      "title": "春高予選の準備",
+      "description": "来週は春高予選。目標の春高バレーへの関門だ。準備をしっかり整えよう。",
       "month": 9,
-      "week": 3,
+      "week": 4,
       "phase_tag": "qualifier",
       "choices": [
         {
-          "label": "エントリーする",
-          "action_id": "enter_qualifier",
-          "consequence_preview": "春高予選に出場"
+          "label": "準備する",
+          "action_id": "prepare_tournament",
+          "consequence_preview": "来週の春高予選に備える"
         }
       ]
     },
@@ -174,6 +191,23 @@
       "is_tournament": true,
       "tournament_id": "nationals",
       "choices": []
+    },
+    {
+      "event_id": "evt_nationals_prep",
+      "event_type": "FIXED",
+      "title": "春高の準備",
+      "description": "来週はいよいよ春高。予選を勝ち抜いた力を全国で見せよう。準備をしっかり整えよう。",
+      "month": 12,
+      "week": 4,
+      "phase_tag": "nationals",
+      "requires_qualified": "nationals",
+      "choices": [
+        {
+          "label": "準備する",
+          "action_id": "prepare_tournament",
+          "consequence_preview": "来週の春高に備える"
+        }
+      ]
     },
     {
       "event_id": "evt_year_end_review",
