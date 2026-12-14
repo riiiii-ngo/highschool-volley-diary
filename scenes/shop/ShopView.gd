@@ -1,7 +1,7 @@
 extends Control
 ## ショップ：コインで施設を強化する（レベルごとに担当能力の練習効率が上がる）
 
-const TABS := [["facility", "🏠 施設"], ["item", "🎒 アイテム"], ["staff", "🧑 スタッフ"]]
+const TABS := [["item", "🎒 アイテム"], ["facility", "🏠 施設"], ["staff", "🧑 スタッフ"]]
 
 var _coin_chip: PanelContainer
 var _tab_row: HBoxContainer
@@ -9,7 +9,7 @@ var _info: Label
 var _summary_card: PanelContainer
 var _summary: HFlowContainer
 var _list: VBoxContainer
-var _tab := "facility"
+var _tab := "item"
 
 func _ready() -> void:
 	var v := UITheme.screen(self, "ショップ", SceneManager.go_back)
